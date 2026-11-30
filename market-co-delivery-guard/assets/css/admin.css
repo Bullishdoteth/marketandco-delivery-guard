@@ -1,0 +1,144 @@
+.marketco-admin-card {
+    background: #fff;
+    border: 1px solid #d9e4dc;
+    border-radius: 12px;
+    margin: 16px 0;
+    max-width: 100%;
+    padding: 18px;
+}
+
+.marketco-admin-card--wide {
+    min-width: 0;
+}
+
+.marketco-admin-grid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 1100px) {
+    .marketco-admin-grid {
+        grid-template-columns: 320px minmax(0, 1fr);
+    }
+}
+
+.marketco-form label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+.marketco-form input[type="text"],
+.marketco-form input[type="number"],
+.marketco-form select,
+.marketco-form textarea {
+    max-width: 100%;
+    width: 100%;
+}
+
+.marketco-form textarea {
+    min-height: 90px;
+}
+
+.marketco-table td,
+.marketco-table th {
+    vertical-align: middle;
+}
+
+.marketco-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.marketco-actions form {
+    display: inline;
+    margin: 0;
+}
+
+.marketco-toggle-form,
+.marketco-delete-form {
+    display: inline;
+    margin: 0;
+}
+
+.marketco-toggle-active,
+.marketco-toggle-inactive {
+    border-radius: 999px;
+    cursor: pointer;
+    padding: 4px 10px;
+}
+
+.marketco-toggle-active {
+    background: #003a25;
+    color: #fff;
+}
+
+.marketco-toggle-inactive {
+    background: #f0f0f0;
+    color: #333;
+}
+
+.marketco-delete-link {
+    background: transparent;
+    border: 0;
+    color: #a4262c;
+    cursor: pointer;
+    padding: 0;
+}
+
+.marketco-action-disabled {
+    color: #888;
+    margin-left: 8px;
+}
+
+.marketco-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.marketco-bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.marketco-inline-form {
+    align-items: end;
+    display: grid;
+    gap: 10px;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.marketco-inline-form label {
+    display: grid;
+    font-size: 12px;
+    gap: 4px;
+}
+
+.marketco-admin-badge {
+    background: #003a25;
+    border-radius: 999px;
+    color: #fff;
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+}
+
+.marketco-admin-badge--muted {
+    background: #e6e6e6;
+    color: #444;
+}
+
+.marketco-admin-order-box {
+    background: #fff8e8;
+    border: 1px solid #d9e4dc;
+    border-radius: 12px;
+    padding: 12px;
+}

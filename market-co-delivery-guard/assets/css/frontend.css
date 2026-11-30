@@ -1,0 +1,260 @@
+:root {
+    --marketco-green: #003a25;
+    --marketco-green-light: #0b5c3d;
+    --marketco-cream: #fff8e8;
+    --marketco-white: #ffffff;
+    --marketco-border: #d9e4dc;
+    --marketco-error: #a4262c;
+    --marketco-radius: 12px;
+    --marketco-shadow: 0 8px 28px rgba(0, 58, 37, 0.16);
+}
+
+.marketco-selector {
+    align-items: center;
+    background: var(--marketco-cream);
+    border: 1px solid var(--marketco-border);
+    border-radius: var(--marketco-radius);
+    color: var(--marketco-green);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 14px;
+    gap: 8px;
+    padding: 8px 10px;
+    width: 100%;
+}
+
+.marketco-selector-pin {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.marketco-selector-label {
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.marketco-selector select,
+.marketco-selector input[type="search"],
+.marketco-gift-form select,
+.marketco-gift-form input,
+.marketco-gift-form textarea {
+    background: var(--marketco-white);
+    border: 1px solid var(--marketco-border);
+    border-radius: 8px;
+    color: var(--marketco-green);
+    font: inherit;
+    max-width: 100%;
+    min-height: 38px;
+    padding: 7px 10px;
+}
+
+.marketco-selector select,
+.marketco-location-search {
+    flex: 1 1 160px;
+}
+
+.marketco-selector button,
+.marketco-prompt-actions button,
+.marketco-gift-form button {
+    border-radius: 999px;
+    cursor: pointer;
+    font-weight: 700;
+    min-height: 38px;
+    padding: 8px 14px;
+}
+
+.marketco-selector button:hover,
+.marketco-prompt-actions button:hover {
+    filter: brightness(1.05);
+}
+
+.marketco-use-location,
+.marketco-geo-prompt .button-primary,
+.marketco-gift-form .button-primary {
+    background: var(--marketco-green);
+    border: 1px solid var(--marketco-green);
+    color: var(--marketco-white);
+}
+
+.marketco-gifting-link {
+    background: transparent;
+    border: 1px solid var(--marketco-green);
+    color: var(--marketco-green);
+}
+
+.marketco-selector-status {
+    border-top: 1px dashed var(--marketco-border);
+    flex: 1 1 100%;
+    font-size: 12px;
+    font-weight: 600;
+    padding-top: 6px;
+}
+
+.marketco-geo-prompt,
+.marketco-blocked-notice,
+.marketco-modal-card {
+    background: var(--marketco-white);
+    border: 1px solid var(--marketco-border);
+    border-radius: var(--marketco-radius);
+    box-shadow: var(--marketco-shadow);
+    color: var(--marketco-green);
+    padding: 20px;
+}
+
+.marketco-manual-selector {
+    background: var(--marketco-cream);
+    border: 1px solid var(--marketco-border);
+    border-radius: var(--marketco-radius);
+    bottom: 20px;
+    box-shadow: var(--marketco-shadow);
+    left: 20px;
+    max-width: 440px;
+    padding: 12px;
+    position: fixed;
+    right: 20px;
+    z-index: 9999;
+}
+
+.marketco-geo-prompt {
+    bottom: 20px;
+    left: 20px;
+    max-width: 380px;
+    position: fixed;
+    right: 20px;
+    z-index: 9998;
+}
+
+.marketco-geo-prompt h2,
+.marketco-modal-card h2 {
+    font-size: 20px;
+    margin-top: 0;
+}
+
+.marketco-prompt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.marketco-blocked-notice {
+    bottom: 20px;
+    left: 20px;
+    max-width: 420px;
+    position: fixed;
+    right: 20px;
+    z-index: 9997;
+}
+
+.marketco-blocked-message {
+    color: var(--marketco-error);
+    font-weight: 700;
+}
+
+.marketco-gift-toggle,
+.marketco-pickup-toggle {
+    display: block;
+    font-weight: 600;
+    margin: 10px 0;
+}
+
+.marketco-gift-form {
+    display: grid;
+    gap: 10px;
+}
+
+.marketco-gift-form p {
+    margin: 0;
+}
+
+.marketco-toast {
+    background: var(--marketco-green);
+    border-radius: var(--marketco-radius);
+    bottom: 24px;
+    box-shadow: var(--marketco-shadow);
+    color: var(--marketco-white);
+    font-weight: 700;
+    left: 50%;
+    max-width: min(92vw, 440px);
+    padding: 12px 18px;
+    position: fixed;
+    text-align: center;
+    transform: translateX(-50%);
+    z-index: 10000;
+}
+
+.marketco-modal {
+    align-items: center;
+    background: rgba(0, 58, 37, 0.55);
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    padding: 20px;
+    position: fixed;
+    z-index: 10001;
+}
+
+.marketco-modal-card {
+    max-height: 90vh;
+    max-width: 520px;
+    overflow: auto;
+    position: relative;
+    width: 100%;
+}
+
+.marketco-modal-close {
+    background: transparent;
+    border: 0;
+    color: var(--marketco-green);
+    cursor: pointer;
+    font-size: 28px;
+    line-height: 1;
+    position: absolute;
+    right: 12px;
+    top: 8px;
+}
+
+.marketco-add-to-cart-disabled,
+.marketco-blocked .add_to_cart_button,
+.marketco-blocked .single_add_to_cart_button,
+.marketco-blocked .ajax_add_to_cart,
+.marketco-no-location .add_to_cart_button,
+.marketco-no-location .single_add_to_cart_button {
+    cursor: not-allowed !important;
+    opacity: 0.45 !important;
+    pointer-events: auto !important;
+}
+
+.marketco-outside .checkout-button,
+.marketco-outside .wc-block-cart__submit-button,
+.marketco-outside .place-order,
+.marketco-blocked .checkout-button,
+.marketco-blocked .wc-block-cart__submit-button,
+.marketco-blocked .place-order {
+    display: none !important;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@media (min-width: 720px) {
+    .marketco-selector {
+        flex-wrap: nowrap;
+        width: auto;
+    }
+
+    .marketco-selector-status {
+        border-left: 1px dashed var(--marketco-border);
+        border-top: 0;
+        flex: 0 0 auto;
+        padding-left: 8px;
+        padding-top: 0;
+    }
+
+    .marketco-geo-prompt,
+    .marketco-blocked-notice {
+        left: auto;
+        right: 24px;
+        width: 400px;
+    }
+}

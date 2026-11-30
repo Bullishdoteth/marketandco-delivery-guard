@@ -1,0 +1,587 @@
+(function () {
+    'use strict';
+
+    var cfg = window.marketcoDG || {};
+    var $ = window.jQuery;
+    var STORAGE_KEY = 'marketco_location';
+    var SESSION_KEY = 'marketco_location';
+    var SUPPRESS_KEY = 'marketco_location_suppressed_until';
+    var VERSION_KEY = 'marketco_cache_version';
+    var DAY = 24 * 60 * 60 * 1000;
+    var current = cfg.state || {};
+    var toastTimer = null;
+
+    function emptyState() {
+        return {
+            has_selection: false,
+            in_zone: null,
+            location_id: 0,
+            location_name: '',
+            axis_id: 0,
+            axis_name: '',
+            fee: 0,
+            gifting: false,
+            recipient_location_id: 0,
+            recipient_location_name: '',
+            recipient_axis_id: 0,
+            recipient_axis_name: '',
+            recipient_name: '',
+            recipient_phone: '',
+            recipient_address: '',
+            pickup: false,
+            checked_at: 0
+        };
+    }
+
+    function safeParse(value) {
+        try {
+            return JSON.parse(value);
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function readStorage() {
+        var value = null;
+        try {
+            value = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+            value = null;
+        }
+        return value ? safeParse(value) : null;
+    }
+
+    function persistState(state) {
+        var record = Object.assign({}, emptyState(), state || {}, { saved_at: Date.now() });
+        current = record;
+
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(record));
+            if (false === record.in_zone && !record.gifting && !record.pickup) {
+                localStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+                sessionStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+            }
+        } catch (error) {
+            return;
+        }
+    }
+
+    function formatFee(state) {
+        if (state && state.fee_formatted) {
+            return state.fee_formatted;
+        }
+        return '₦' + Number((state && state.fee) || 0).toLocaleString('en-NG');
+    }
+
+    function isAllowed(state) {
+        if (!cfg.guardEnabled) {
+            return true;
+        }
+        if (cfg.pickupEnabled && state && state.pickup) {
+            return true;
+        }
+        if (cfg.giftingEnabled && state && state.gifting && state.recipient_location_id && state.recipient_name && state.recipient_phone && state.recipient_address) {
+            return true;
+        }
+        return !!(state && state.in_zone && state.location_id);
+    }
+
+    function setBodyClass(name, enabled) {
+        if (!document.body || !document.body.classList) {
+            return;
+        }
+        if (enabled) {
+            document.body.classList.add(name);
+        } else {
+            document.body.classList.remove(name);
+        }
+    }
+
+    function applyUI(state, message) {
+        current = Object.assign({}, emptyState(), state || current || {});
+        var allowed = isAllowed(current);
+        var status = '';
+
+        if (current.gifting && current.recipient_location_name) {
+            status = 'Gift delivery: ' + current.recipient_location_name;
+        } else if (current.pickup) {
+            status = 'Pickup selected';
+        } else if (current.in_zone && current.location_name) {
+            status = current.location_name + ' - ' + formatFee(current);
+        } else if (false === current.in_zone) {
+            status = 'Outside delivery areas';
+        } else {
+            status = 'No area selected';
+        }
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-marketco-selector]'), function (selector) {
+            var select = selector.querySelector('.marketco-location-select');
+            var label = selector.querySelector('[data-marketco-status]');
+            if (select) {
+                select.value = String(current.location_id || 0);
+            }
+            if (label) {
+                label.textContent = status;
+            }
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.marketco-recipient-select'), function (select) {
+            select.value = String(current.recipient_location_id || 0);
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.marketco-pickup-checkbox'), function (checkbox) {
+            checkbox.checked = !!current.pickup;
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('.marketco-gift-toggle-checkbox'), function (checkbox) {
+            checkbox.checked = !!current.gifting;
+        });
+
+        Array.prototype.forEach.call(document.querySelectorAll('[data-marketco-gift-form]'), function (form) {
+            var panel = form.closest('.marketco-blocked-notice');
+            var modal = form.closest('.marketco-modal');
+            form.hidden = !(current.gifting || (modal && !modal.hidden));
+            if (panel && panel.querySelector('.marketco-gift-toggle-checkbox')) {
+                form.hidden = !panel.querySelector('.marketco-gift-toggle-checkbox').checked;
+            }
+        });
+
+        var buttons = document.querySelectorAll('.add_to_cart_button, .single_add_to_cart_button, .ajax_add_to_cart, .product_type_simple, .product_type_variable');
+        Array.prototype.forEach.call(buttons, function (button) {
+            if (allowed) {
+                button.classList.remove('marketco-add-to-cart-disabled');
+                button.removeAttribute('aria-disabled');
+                button.disabled = false;
+            } else {
+                button.classList.add('marketco-add-to-cart-disabled');
+                button.setAttribute('aria-disabled', 'true');
+                button.disabled = true;
+            }
+        });
+
+        setBodyClass('marketco-blocked', !allowed && !!cfg.guardEnabled);
+        setBodyClass('marketco-outside', false === current.in_zone && !current.gifting && !current.pickup);
+        setBodyClass('marketco-no-location', !current.has_selection && !!cfg.guardEnabled);
+
+        var notice = document.getElementById('marketco-blocked-notice');
+        if (notice) {
+            notice.hidden = allowed;
+        }
+
+        if (message) {
+            showToast(message);
+        }
+    }
+
+    function showToast(message) {
+        var toast = document.getElementById('marketco-toast');
+        if (!toast || !message) {
+            return;
+        }
+        toast.textContent = message;
+        toast.hidden = false;
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(function () {
+            toast.hidden = true;
+        }, 4200);
+    }
+
+    function showPrompt() {
+        var prompt = document.getElementById('marketco-geo-prompt');
+        if (prompt) {
+            prompt.hidden = false;
+        }
+    }
+
+    function hidePrompt() {
+        var prompt = document.getElementById('marketco-geo-prompt');
+        if (prompt) {
+            prompt.hidden = true;
+        }
+    }
+
+    function maybeShowPrompt() {
+        if (!cfg.geoEnabled || !cfg.guardEnabled || isAllowed(current)) {
+            return;
+        }
+        var suppressed = 0;
+        try {
+            suppressed = Number(localStorage.getItem(SUPPRESS_KEY) || 0);
+        } catch (error) {
+            suppressed = 0;
+        }
+        if (suppressed > Date.now()) {
+            return;
+        }
+        showPrompt();
+    }
+
+    function refreshCartFragments() {
+        if ($) {
+            $(document.body).trigger('update_checkout');
+            $(document.body).trigger('wc_update_cart');
+            $(document.body).trigger('added_to_cart');
+            $(document.body).trigger('marketco:locationChanged', [current]);
+        }
+        document.dispatchEvent(new CustomEvent('marketco:locationChanged', { detail: current }));
+    }
+
+    function api(route, payload, ajaxAction) {
+        var base = String(cfg.restUrl || '').replace(/\/$/, '');
+        if (base) {
+            return fetch(base + '/' + route, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-WP-Nonce': String(cfg.nonce || '')
+                },
+                body: JSON.stringify(payload || {})
+            }).then(function (response) {
+                if (!response.ok) {
+                    return response.json().catch(function () {
+                        return { message: 'Request failed.' };
+                    }).then(function (error) {
+                        throw new Error(error.message || 'Request failed.');
+                    });
+                }
+                return response.json();
+            }).then(function (envelope) {
+                if (!envelope || !envelope.success) {
+                    throw new Error((envelope && envelope.data && envelope.data.message) || 'Request failed.');
+                }
+                return envelope.data;
+            });
+        }
+
+        var body = new FormData();
+        body.append('action', ajaxAction);
+        body.append('nonce', String(cfg.ajaxNonce || ''));
+        Object.keys(payload || {}).forEach(function (key) {
+            body.append(key, String(payload[key]));
+        });
+
+        return fetch(String(cfg.ajaxUrl || ''), {
+            method: 'POST',
+            credentials: 'same-origin',
+            body: body
+        }).then(function (response) {
+            return response.json();
+        }).then(function (envelope) {
+            if (!envelope || !envelope.success) {
+                throw new Error((envelope && envelope.data && envelope.data.message) || 'Request failed.');
+            }
+            return envelope.data;
+        });
+    }
+
+    function handleResult(result, fallbackMessage) {
+        if (!result || !result.state) {
+            return;
+        }
+        persistState(result.state);
+        applyUI(result.state, result.message || fallbackMessage);
+        refreshCartFragments();
+        hidePrompt();
+        hideModal();
+    }
+
+    function setLocation(locationId) {
+        if (!locationId) {
+            return;
+        }
+        api('set-location', { location_id: locationId }, 'marketco_set_location')
+            .then(function (result) {
+                handleResult(result);
+            })
+            .catch(function (error) {
+                showToast(error.message);
+            });
+    }
+
+    function setPickup(enabled) {
+        api('set-pickup', { pickup: enabled ? 1 : 0 }, 'marketco_set_pickup')
+            .then(function (result) {
+                handleResult(result, enabled ? cfg.strings.pickupSelected : cfg.strings.pickupCleared);
+            })
+            .catch(function (error) {
+                showToast(error.message);
+            });
+    }
+
+    function clearGift() {
+        api('clear-gift', {}, 'marketco_clear_gift')
+            .then(function (result) {
+                handleResult(result);
+            })
+            .catch(function (error) {
+                showToast(error.message);
+            });
+    }
+
+    function openSelector() {
+        var manual = document.getElementById('marketco-manual-selector');
+        var selectors = Array.prototype.slice.call(document.querySelectorAll('[data-marketco-selector]'));
+        var selector = selectors.filter(function (element) {
+            return element.offsetParent !== null;
+        })[0];
+
+        if (!selector && manual) {
+            manual.hidden = false;
+            selector = manual.querySelector('[data-marketco-selector]');
+        }
+
+        if (!selector) {
+            if (cfg.giftingEnabled) {
+                openGiftModal();
+            }
+            return;
+        }
+
+        if (selector.scrollIntoView) {
+            selector.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        var search = selector.querySelector('.marketco-location-search');
+        var select = selector.querySelector('.marketco-location-select');
+        if (search) {
+            search.focus();
+        } else if (select) {
+            select.focus();
+        }
+    }
+
+    function openGiftModal() {
+        var modal = document.getElementById('marketco-gift-modal');
+        if (!modal) {
+            return;
+        }
+        modal.hidden = false;
+        Array.prototype.forEach.call(modal.querySelectorAll('[data-marketco-gift-form]'), function (form) {
+            form.hidden = false;
+        });
+    }
+
+    function hideModal() {
+        var modal = document.getElementById('marketco-gift-modal');
+        if (modal) {
+            modal.hidden = true;
+            Array.prototype.forEach.call(modal.querySelectorAll('[data-marketco-gift-form]'), function (form) {
+                form.hidden = true;
+            });
+        }
+    }
+
+    function denyLocation() {
+        try {
+            localStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+            sessionStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+        } catch (error) {
+            return;
+        }
+        hidePrompt();
+        showToast(cfg.strings.denied || 'Please choose your area manually.');
+        openSelector();
+    }
+
+    function requestLocation() {
+        if (!navigator.geolocation) {
+            denyLocation();
+            return;
+        }
+        showToast(cfg.strings.checking || 'Checking your location...');
+        navigator.geolocation.getCurrentPosition(function (position) {
+            api('check-location', {
+                lat: position.coords.latitude,
+                lng: position.coords.longitude
+            }, 'marketco_check_location').then(function (result) {
+                handleResult(result);
+            }).catch(function (error) {
+                showToast(error.message);
+            });
+        }, function () {
+            denyLocation();
+        }, {
+            enableHighAccuracy: true,
+            timeout: 10000
+        });
+    }
+
+    function handleCacheVersion() {
+        var storedVersion = 0;
+        try {
+            storedVersion = Number(localStorage.getItem(VERSION_KEY) || 0);
+        } catch (error) {
+            storedVersion = 0;
+        }
+        if (storedVersion && storedVersion === Number(cfg.cacheVersion)) {
+            return;
+        }
+        if (!storedVersion && !readStorage()) {
+            try {
+                localStorage.setItem(VERSION_KEY, String(cfg.cacheVersion));
+            } catch (error) {
+                return;
+            }
+            return;
+        }
+        try {
+            localStorage.removeItem(STORAGE_KEY);
+            sessionStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(SUPPRESS_KEY);
+            sessionStorage.removeItem(SUPPRESS_KEY);
+            localStorage.setItem(VERSION_KEY, String(cfg.cacheVersion));
+        } catch (error) {
+            return;
+        }
+        api('clear-location', {}, 'marketco_clear_location').catch(function () {});
+    }
+
+    function filterOptions(input) {
+        var selector = input.closest('.marketco-selector');
+        if (!selector) {
+            return;
+        }
+        var query = input.value.toLowerCase().trim();
+        var select = selector.querySelector('.marketco-location-select');
+        if (!select) {
+            return;
+        }
+        Array.prototype.forEach.call(select.querySelectorAll('option'), function (option) {
+            if (!option.value) {
+                option.hidden = false;
+                return;
+            }
+            option.hidden = option.textContent.toLowerCase().indexOf(query) === -1;
+        });
+        Array.prototype.forEach.call(select.querySelectorAll('optgroup'), function (group) {
+            var visible = Array.prototype.some.call(group.querySelectorAll('option'), function (option) {
+                return !option.hidden;
+            });
+            group.hidden = !visible;
+        });
+    }
+
+    function bindEvents() {
+        if (!$) {
+            return;
+        }
+
+        $(document).on('change', '.marketco-location-select', function () {
+            setLocation(Number(this.value));
+        });
+
+        $(document).on('input', '.marketco-location-search', function () {
+            filterOptions(this);
+        });
+
+        $(document).on('click', '.marketco-use-location, .marketco-prompt-allow', function (event) {
+            event.preventDefault();
+            requestLocation();
+        });
+
+        $(document).on('click', '.marketco-prompt-manual', function (event) {
+            event.preventDefault();
+            denyLocation();
+        });
+
+        $(document).on('click', '[data-marketco-open-gifting]', function (event) {
+            event.preventDefault();
+            openGiftModal();
+        });
+
+        $(document).on('click', '.marketco-modal-close', function (event) {
+            event.preventDefault();
+            hideModal();
+        });
+
+        $(document).on('click', '#marketco-gift-modal', function (event) {
+            if (event.target === this) {
+                hideModal();
+            }
+        });
+
+        $(document).on('submit', '[data-marketco-gift-form]', function (event) {
+            event.preventDefault();
+            if (this.checkValidity && !this.checkValidity()) {
+                this.reportValidity();
+                return;
+            }
+            var form = this;
+            var data = new FormData(form);
+            api('set-gifting', {
+                recipient_name: data.get('recipient_name'),
+                recipient_phone: data.get('recipient_phone'),
+                recipient_address: data.get('recipient_address'),
+                recipient_location_id: data.get('recipient_location_id')
+            }, 'marketco_set_gifting').then(function (result) {
+                handleResult(result, cfg.strings.giftSelected);
+            }).catch(function (error) {
+                showToast(error.message);
+            });
+        });
+
+        $(document).on('change', '.marketco-gift-toggle-checkbox', function () {
+            var panel = this.closest('.marketco-blocked-notice');
+            var form = panel ? panel.querySelector('[data-marketco-gift-form]') : null;
+            if (form) {
+                form.hidden = !this.checked;
+            }
+            if (!this.checked && current.gifting) {
+                clearGift();
+            }
+        });
+
+        $(document).on('change', '.marketco-pickup-checkbox', function () {
+            setPickup(this.checked);
+        });
+
+        $(document).on('click.marketcoGuard', '.add_to_cart_button, .single_add_to_cart_button, .ajax_add_to_cart, .product_type_simple, .product_type_variable', function (event) {
+            if (!isAllowed(current)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+                openSelector();
+            }
+        });
+
+        $(document).on('found_variation woocommerce_variation_select_change', function () {
+            applyUI(current);
+        });
+    }
+
+    function init() {
+        current = Object.assign({}, emptyState(), current || {});
+        handleCacheVersion();
+        bindEvents();
+
+        var base = String(cfg.restUrl || '').replace(/\/$/, '');
+        if (base) {
+            fetch(base + '/state', {
+                credentials: 'same-origin',
+                headers: { 'X-WP-Nonce': String(cfg.nonce || '') }
+            }).then(function (response) {
+                return response.ok ? response.json() : null;
+            }).then(function (envelope) {
+                if (envelope && envelope.success && envelope.data) {
+                    persistState(envelope.data);
+                    applyUI(envelope.data);
+                } else {
+                    applyUI(current);
+                }
+                maybeShowPrompt();
+            }).catch(function () {
+                applyUI(current);
+                maybeShowPrompt();
+            });
+        } else {
+            applyUI(current);
+            maybeShowPrompt();
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
