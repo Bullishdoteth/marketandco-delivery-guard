@@ -11,6 +11,7 @@ final class Marketco_Delivery_Guard
     public Marketco_DG_Database $database;
     public Marketco_DG_Repository $repository;
     public Marketco_DG_Settings $settings;
+    public Marketco_DG_Styles $styles;
     public Marketco_DG_State $state;
     public Marketco_DG_Fees $fees;
     public Marketco_DG_Geolocation $geolocation;
@@ -39,8 +40,14 @@ final class Marketco_Delivery_Guard
     public static function activate(): void
     {
         require_once MARKETCO_DG_DIR . 'includes/class-database.php';
+        require_once MARKETCO_DG_DIR . 'includes/class-settings.php';
+        require_once MARKETCO_DG_DIR . 'includes/class-styles.php';
         Marketco_DG_Database::create_tables();
         Marketco_DG_Database::seed();
+        $settings = new Marketco_DG_Settings();
+        $settings->maybe_migrate();
+        $styles = new Marketco_DG_Styles($settings);
+        $styles->maybe_write();
         update_option('marketco_delivery_db_version', MARKETCO_DG_VERSION, false);
         flush_rewrite_rules();
     }
@@ -56,6 +63,7 @@ final class Marketco_Delivery_Guard
             'includes/class-database.php',
             'includes/class-repository.php',
             'includes/class-settings.php',
+            'includes/class-styles.php',
             'includes/class-state.php',
             'includes/class-fees.php',
             'includes/class-geolocation.php',
@@ -76,11 +84,12 @@ final class Marketco_Delivery_Guard
         $this->database = new Marketco_DG_Database();
         $this->repository = new Marketco_DG_Repository();
         $this->settings = new Marketco_DG_Settings();
+        $this->styles = new Marketco_DG_Styles($this->settings);
         $this->state = new Marketco_DG_State($this->settings, $this->repository);
         $this->fees = new Marketco_DG_Fees($this->settings, $this->repository, $this->state);
         $this->geolocation = new Marketco_DG_Geolocation($this->repository, $this->state, $this->settings);
         $this->gifting = new Marketco_DG_Gifting($this->settings, $this->repository, $this->state);
-        $this->frontend = new Marketco_DG_Frontend($this->settings, $this->repository, $this->state, $this->gifting, $this->fees);
+        $this->frontend = new Marketco_DG_Frontend($this->settings, $this->styles, $this->repository, $this->state, $this->gifting, $this->fees);
         $this->admin = new Marketco_DG_Admin($this->repository, $this->settings);
         $this->widget = new Marketco_DG_Widget();
         $this->rest = new Marketco_DG_REST($this->repository, $this->settings, $this->state, $this->geolocation, $this->gifting);
@@ -89,6 +98,8 @@ final class Marketco_Delivery_Guard
     private function hooks(): void
     {
         add_action('init', array($this->settings, 'maybe_migrate'), 5);
+        add_action('init', array($this->styles, 'maybe_write'), 6);
+        add_action('marketco_delivery_settings_updated', array($this->styles, 'write'), 10, 2);
         add_action('init', array($this->frontend, 'register_shortcodes'));
         add_action('init', array($this->rest, 'register_routes'));
         add_action('widgets_init', array($this->widget, 'register'));

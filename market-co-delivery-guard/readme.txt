@@ -24,6 +24,7 @@ Features:
 * Gift order meta saved with HPOS-compatible order methods and shown in WooCommerce admin.
 * Selector as a widget, Gutenberg block, shortcode, and optional theme header hook.
 * HTTPS admin warning, no-cache headers on cart/checkout, signed location cookie, and uninstall cleanup with confirmation.
+* Visual Banner Styles tab with color pickers, typography controls, button styles, positioning, custom banner text, and a live preview saved as a generated stylesheet.
 
 == Installation ==
 

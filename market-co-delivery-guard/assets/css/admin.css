@@ -142,3 +142,123 @@
     border-radius: 12px;
     padding: 12px;
 }
+
+.marketco-banner-layout {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 1fr;
+}
+
+.marketco-style-grid {
+    display: grid;
+    gap: 0 16px;
+    grid-template-columns: 1fr;
+}
+
+.marketco-preview-card {
+    align-self: start;
+    position: sticky;
+    top: 32px;
+}
+
+.marketco-banner-preview {
+    --marketco-preview-bg: #fff;
+    --marketco-preview-text: #003a25;
+    --marketco-preview-border: #d9e4dc;
+    --marketco-preview-accent: #003a25;
+    --marketco-preview-button-bg: #003a25;
+    --marketco-preview-button-text: #fff;
+    --marketco-preview-secondary-bg: #fff;
+    --marketco-preview-secondary-text: #003a25;
+    --marketco-preview-toast-bg: #003a25;
+    --marketco-preview-toast-text: #fff;
+    --marketco-preview-error: #a4262c;
+    --marketco-preview-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --marketco-preview-font-size: 15px;
+    --marketco-preview-heading-size: 20px;
+    --marketco-preview-weight: 600;
+    --marketco-preview-line-height: 1.5;
+    --marketco-preview-radius: 12px;
+    --marketco-preview-padding: 20px;
+    --marketco-preview-width: 420px;
+    --marketco-preview-align: left;
+    --marketco-preview-shadow: 0 8px 28px rgba(0, 58, 37, 0.16);
+}
+
+.marketco-preview-banner {
+    background: var(--marketco-preview-bg);
+    border: 1px solid var(--marketco-preview-border);
+    border-radius: var(--marketco-preview-radius);
+    box-shadow: var(--marketco-preview-shadow);
+    color: var(--marketco-preview-text);
+    font-family: var(--marketco-preview-font);
+    font-size: var(--marketco-preview-font-size);
+    font-weight: var(--marketco-preview-weight);
+    line-height: var(--marketco-preview-line-height);
+    max-width: 100%;
+    padding: var(--marketco-preview-padding);
+    text-align: var(--marketco-preview-align);
+    width: var(--marketco-preview-width);
+}
+
+.marketco-preview-banner h2 {
+    color: var(--marketco-preview-accent);
+    font-size: var(--marketco-preview-heading-size);
+    margin-top: 0;
+}
+
+.marketco-preview-message {
+    margin: 0 0 8px;
+}
+
+.marketco-preview-blocked {
+    color: var(--marketco-preview-error);
+    font-weight: 700;
+}
+
+.marketco-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: inherit;
+}
+
+.marketco-preview-actions button,
+.marketco-preview-toast {
+    border-radius: 999px;
+    padding: 8px 14px;
+}
+
+.marketco-preview-actions .button-primary {
+    background: var(--marketco-preview-button-bg);
+    border-color: var(--marketco-preview-button-bg);
+    color: var(--marketco-preview-button-text);
+}
+
+.marketco-preview-actions .button:not(.button-primary),
+.marketco-preview-actions .marketco-gifting-link {
+    background: var(--marketco-preview-secondary-bg);
+    border-color: var(--marketco-preview-accent);
+    color: var(--marketco-preview-secondary-text);
+}
+
+.marketco-preview-toast {
+    background: var(--marketco-preview-toast-bg);
+    border-radius: var(--marketco-preview-radius);
+    color: var(--marketco-preview-toast-text);
+    font-family: var(--marketco-preview-font);
+    font-size: var(--marketco-preview-font-size);
+    margin-top: 16px;
+    text-align: center;
+    width: fit-content;
+}
+
+@media (min-width: 1200px) {
+    .marketco-banner-layout {
+        grid-template-columns: minmax(0, 1fr) 480px;
+    }
+
+    .marketco-style-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+}

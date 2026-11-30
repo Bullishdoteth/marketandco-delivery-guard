@@ -7,6 +7,7 @@ if (!defined('ABSPATH')) {
 final class Marketco_DG_Frontend
 {
     private Marketco_DG_Settings $settings;
+    private Marketco_DG_Styles $styles;
     private Marketco_DG_Repository $repository;
     private Marketco_DG_State $state;
     private Marketco_DG_Gifting $gifting;
@@ -15,12 +16,14 @@ final class Marketco_DG_Frontend
 
     public function __construct(
         Marketco_DG_Settings $settings,
+        Marketco_DG_Styles $styles,
         Marketco_DG_Repository $repository,
         Marketco_DG_State $state,
         Marketco_DG_Gifting $gifting,
         Marketco_DG_Fees $fees
     ) {
         $this->settings = $settings;
+        $this->styles = $styles;
         $this->repository = $repository;
         $this->state = $state;
         $this->gifting = $gifting;
@@ -63,6 +66,7 @@ final class Marketco_DG_Frontend
         }
 
         wp_enqueue_style('marketco-frontend', MARKETCO_DG_URL . 'assets/css/frontend.css', array(), MARKETCO_DG_VERSION);
+        wp_enqueue_style('marketco-banners', $this->styles->url(), array('marketco-frontend'), $this->styles->version());
         wp_enqueue_script('marketco-frontend', MARKETCO_DG_URL . 'assets/js/frontend.js', array('jquery'), MARKETCO_DG_VERSION, true);
 
         $delivery = $this->state->effective_delivery();
@@ -86,9 +90,9 @@ final class Marketco_DG_Frontend
             'strings' => array(
                 'enableLocation' => __('We need location permission to check delivery areas.', 'market-co-delivery-guard'),
                 'checking' => __('Checking your location...', 'market-co-delivery-guard'),
-                'selectPrompt' => __('Market & Co delivers to select Lagos areas. Allow location to check if we deliver to you?', 'market-co-delivery-guard'),
-                'allowLocation' => __('Allow Location', 'market-co-delivery-guard'),
-                'chooseManually' => __('Choose Manually', 'market-co-delivery-guard'),
+                'selectPrompt' => (string) $this->settings->get_setting('prompt_message'),
+                'allowLocation' => (string) $this->settings->get_setting('allow_button_text'),
+                'chooseManually' => (string) $this->settings->get_setting('manual_button_text'),
                 'selectLocation' => __('Select Delivery Location to Shop', 'market-co-delivery-guard'),
                 'denied' => __('Location permission was not granted. Please choose your area manually.', 'market-co-delivery-guard'),
                 'giftSelected' => __('Gift recipient saved. You can continue shopping.', 'market-co-delivery-guard'),
@@ -184,33 +188,36 @@ final class Marketco_DG_Frontend
             return;
         }
 
+        $placement = (string) $this->settings->get_setting('banner_placement', 'bottom-right');
+        $placement_class = 'marketco-placement-' . sanitize_html_class($placement);
+
         echo '<div class="marketco-toast" id="marketco-toast" role="status" aria-live="polite" hidden></div>';
 
         echo '<div class="marketco-manual-selector" id="marketco-manual-selector" hidden>';
-        echo '<p>' . esc_html__('Choose your delivery area:', 'market-co-delivery-guard') . '</p>';
+        echo '<p>' . esc_html((string) $this->settings->get_setting('manual_selector_title')) . '</p>';
         echo $this->render_selector();
         echo '</div>';
 
         if ($this->settings->is_enabled('geolocation_enabled')) {
-            echo '<div class="marketco-geo-prompt" id="marketco-geo-prompt" role="dialog" aria-modal="false" aria-labelledby="marketco-geo-title" hidden>';
-            echo '<h2 id="marketco-geo-title">' . esc_html__('Check delivery area', 'market-co-delivery-guard') . '</h2>';
-            echo '<p>' . esc_html($this->strings('selectPrompt')) . '</p>';
+            echo '<div class="marketco-geo-prompt ' . esc_attr($placement_class) . '" id="marketco-geo-prompt" role="dialog" aria-modal="false" aria-labelledby="marketco-geo-title" hidden>';
+            echo '<h2 id="marketco-geo-title">' . esc_html((string) $this->settings->get_setting('prompt_title')) . '</h2>';
+            echo '<p>' . esc_html((string) $this->settings->get_setting('prompt_message')) . '</p>';
             echo '<div class="marketco-prompt-actions">';
-            echo '<button type="button" class="button button-primary marketco-prompt-allow">' . esc_html($this->strings('allowLocation')) . '</button>';
-            echo '<button type="button" class="button marketco-prompt-manual">' . esc_html($this->strings('chooseManually')) . '</button>';
+            echo '<button type="button" class="button button-primary marketco-prompt-allow">' . esc_html((string) $this->settings->get_setting('allow_button_text')) . '</button>';
+            echo '<button type="button" class="button marketco-prompt-manual">' . esc_html((string) $this->settings->get_setting('manual_button_text')) . '</button>';
             if ($this->settings->is_enabled('gifting_enabled')) {
-                echo '<button type="button" class="button marketco-gifting-link" data-marketco-open-gifting>' . esc_html__('Gifting?', 'market-co-delivery-guard') . '</button>';
+                echo '<button type="button" class="button marketco-gifting-link" data-marketco-open-gifting>' . esc_html((string) $this->settings->get_setting('gift_button_text')) . '</button>';
             }
             echo '</div></div>';
         }
 
-        echo '<div class="marketco-blocked-notice" id="marketco-blocked-notice" role="status" hidden>';
+        echo '<div class="marketco-blocked-notice ' . esc_attr($placement_class) . '" id="marketco-blocked-notice" role="status" hidden>';
         echo '<p class="marketco-blocked-message">' . esc_html((string) $this->settings->get_setting('blocked_message')) . '</p>';
 
         if ($this->settings->is_enabled('gifting_enabled')) {
             echo '<p>' . esc_html((string) $this->settings->get_setting('gifting_explanation')) . '</p>';
             echo '<label class="marketco-gift-toggle"><input type="checkbox" class="marketco-gift-toggle-checkbox" value="1" /> ';
-            echo esc_html__('This order is a gift for someone in your delivery area', 'market-co-delivery-guard') . '</label>';
+            echo esc_html((string) $this->settings->get_setting('gift_toggle_text')) . '</label>';
             $this->render_gift_form('marketco-panel-gift');
         }
 
@@ -225,7 +232,7 @@ final class Marketco_DG_Frontend
             echo '<div class="marketco-modal" id="marketco-gift-modal" role="dialog" aria-modal="true" aria-labelledby="marketco-gift-modal-title" hidden>';
             echo '<div class="marketco-modal-card">';
             echo '<button type="button" class="marketco-modal-close" aria-label="' . esc_attr__('Close', 'market-co-delivery-guard') . '">×</button>';
-            echo '<h2 id="marketco-gift-modal-title">' . esc_html__('Send a gift', 'market-co-delivery-guard') . '</h2>';
+            echo '<h2 id="marketco-gift-modal-title">' . esc_html((string) $this->settings->get_setting('gift_modal_title')) . '</h2>';
             echo '<p>' . esc_html((string) $this->settings->get_setting('gifting_explanation')) . '</p>';
             $this->render_gift_form('marketco-modal-gift');
             echo '</div></div>';

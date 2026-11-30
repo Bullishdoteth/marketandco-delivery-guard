@@ -37,8 +37,9 @@ final class Marketco_DG_Admin
             return;
         }
 
-        wp_enqueue_style('marketco-admin', MARKETCO_DG_URL . 'assets/css/admin.css', array(), MARKETCO_DG_VERSION);
-        wp_enqueue_script('marketco-admin', MARKETCO_DG_URL . 'assets/js/admin.js', array('jquery'), MARKETCO_DG_VERSION, true);
+        wp_enqueue_style('wp-color-picker');
+        wp_enqueue_style('marketco-admin', MARKETCO_DG_URL . 'assets/css/admin.css', array('wp-color-picker'), MARKETCO_DG_VERSION);
+        wp_enqueue_script('marketco-admin', MARKETCO_DG_URL . 'assets/js/admin.js', array('jquery', 'wp-color-picker'), MARKETCO_DG_VERSION, true);
     }
 
     public function https_notice(): void
@@ -95,7 +96,7 @@ final class Marketco_DG_Admin
         }
 
         $tab = sanitize_text_field(wp_unslash($_GET['tab'] ?? 'axis'));
-        if (!in_array($tab, array('axis', 'locations', 'settings'), true)) {
+        if (!in_array($tab, array('axis', 'locations', 'settings', 'banner'), true)) {
             $tab = 'axis';
         }
 
@@ -108,6 +109,8 @@ final class Marketco_DG_Admin
             $this->render_axis_tab();
         } elseif ('locations' === $tab) {
             $this->render_locations_tab();
+        } elseif ('banner' === $tab) {
+            $this->render_banner_tab();
         } else {
             $this->render_settings_tab();
         }
@@ -121,6 +124,7 @@ final class Marketco_DG_Admin
             'axis' => __('Axis', 'market-co-delivery-guard'),
             'locations' => __('Locations', 'market-co-delivery-guard'),
             'settings' => __('Settings', 'market-co-delivery-guard'),
+            'banner' => __('Banner Styles', 'market-co-delivery-guard'),
         );
 
         echo '<h2 class="nav-tab-wrapper">';
@@ -328,6 +332,141 @@ final class Marketco_DG_Admin
         echo '</form></td></tr>';
     }
 
+    private function render_banner_tab(): void
+    {
+        $s = $this->settings->get();
+
+        echo '<div class="marketco-banner-layout">';
+        echo '<div class="marketco-admin-card marketco-admin-card--wide">';
+        echo '<h2>' . esc_html__('Banner Styles', 'market-co-delivery-guard') . '</h2>';
+        echo '<p>' . esc_html__('Customize the location prompt, blocked notice, gift modal, and toast. Changes save as a generated stylesheet.', 'market-co-delivery-guard') . '</p>';
+        echo '<form method="post" class="marketco-form marketco-banner-form">';
+        wp_nonce_field('marketco_settings_action', 'marketco_nonce');
+        echo '<input type="hidden" name="marketco_action" value="save_settings" />';
+        echo '<input type="hidden" name="settings_section" value="banner" />';
+
+        echo '<h3>' . esc_html__('Banner text', 'market-co-delivery-guard') . '</h3>';
+        $this->render_text_control(__('Prompt title', 'market-co-delivery-guard'), 'prompt_title', $s['prompt_title']);
+        $this->render_textarea_control(__('Prompt message', 'market-co-delivery-guard'), 'prompt_message', $s['prompt_message']);
+        $this->render_text_control(__('Allow button text', 'market-co-delivery-guard'), 'allow_button_text', $s['allow_button_text']);
+        $this->render_text_control(__('Manual button text', 'market-co-delivery-guard'), 'manual_button_text', $s['manual_button_text']);
+        $this->render_text_control(__('Gifting button text', 'market-co-delivery-guard'), 'gift_button_text', $s['gift_button_text']);
+        $this->render_textarea_control(__('Gifting checkbox text', 'market-co-delivery-guard'), 'gift_toggle_text', $s['gift_toggle_text']);
+        $this->render_text_control(__('Manual selector title', 'market-co-delivery-guard'), 'manual_selector_title', $s['manual_selector_title']);
+        $this->render_text_control(__('Gift modal title', 'market-co-delivery-guard'), 'gift_modal_title', $s['gift_modal_title']);
+        $this->render_textarea_control(__('Blocked message', 'market-co-delivery-guard'), 'blocked_message', $s['blocked_message'], false);
+        $this->render_textarea_control(__('Gifting explanation', 'market-co-delivery-guard'), 'gifting_explanation', $s['gifting_explanation'], false);
+
+        echo '<h3>' . esc_html__('Colors', 'market-co-delivery-guard') . '</h3>';
+        echo '<div class="marketco-style-grid">';
+        $this->render_color_control(__('Banner background', 'market-co-delivery-guard'), 'banner_bg_color', $s['banner_bg_color']);
+        $this->render_color_control(__('Banner text', 'market-co-delivery-guard'), 'banner_text_color', $s['banner_text_color']);
+        $this->render_color_control(__('Banner border', 'market-co-delivery-guard'), 'banner_border_color', $s['banner_border_color']);
+        $this->render_color_control(__('Accent', 'market-co-delivery-guard'), 'banner_accent_color', $s['banner_accent_color']);
+        $this->render_color_control(__('Primary button background', 'market-co-delivery-guard'), 'banner_button_bg_color', $s['banner_button_bg_color']);
+        $this->render_color_control(__('Primary button text', 'market-co-delivery-guard'), 'banner_button_text_color', $s['banner_button_text_color']);
+        $this->render_color_control(__('Secondary button background', 'market-co-delivery-guard'), 'banner_secondary_button_bg_color', $s['banner_secondary_button_bg_color']);
+        $this->render_color_control(__('Secondary button text', 'market-co-delivery-guard'), 'banner_secondary_button_text_color', $s['banner_secondary_button_text_color']);
+        $this->render_color_control(__('Toast background', 'market-co-delivery-guard'), 'banner_toast_bg_color', $s['banner_toast_bg_color']);
+        $this->render_color_control(__('Toast text', 'market-co-delivery-guard'), 'banner_toast_text_color', $s['banner_toast_text_color']);
+        $this->render_color_control(__('Blocked message text', 'market-co-delivery-guard'), 'banner_error_color', $s['banner_error_color']);
+        echo '</div>';
+
+        echo '<h3>' . esc_html__('Typography and layout', 'market-co-delivery-guard') . '</h3>';
+        echo '<div class="marketco-style-grid">';
+        $this->render_select_control(__('Font family', 'market-co-delivery-guard'), 'banner_font_family', $s['banner_font_family'], array(
+            'system' => __('System UI', 'market-co-delivery-guard'),
+            'georgia' => 'Georgia',
+            'arial' => 'Arial',
+            'verdana' => 'Verdana',
+            'trebuchet' => 'Trebuchet MS',
+            'mono' => 'Courier New',
+        ));
+        $this->render_number_control(__('Font size', 'market-co-delivery-guard'), 'banner_font_size', $s['banner_font_size'], 10, 32, 'px');
+        $this->render_number_control(__('Heading size', 'market-co-delivery-guard'), 'banner_heading_font_size', $s['banner_heading_font_size'], 14, 40, 'px');
+        $this->render_select_control(__('Font weight', 'market-co-delivery-guard'), 'banner_font_weight', $s['banner_font_weight'], array(
+            400 => __('Regular', 'market-co-delivery-guard'),
+            500 => __('Medium', 'market-co-delivery-guard'),
+            600 => __('Semi bold', 'market-co-delivery-guard'),
+            700 => __('Bold', 'market-co-delivery-guard'),
+        ));
+        $this->render_number_control(__('Line height', 'market-co-delivery-guard'), 'banner_line_height', $s['banner_line_height'], 1, 2.2, '', 0.1);
+        $this->render_number_control(__('Border radius', 'market-co-delivery-guard'), 'banner_border_radius', $s['banner_border_radius'], 0, 40, 'px');
+        $this->render_number_control(__('Padding', 'market-co-delivery-guard'), 'banner_padding', $s['banner_padding'], 8, 48, 'px');
+        $this->render_number_control(__('Banner width', 'market-co-delivery-guard'), 'banner_width', $s['banner_width'], 280, 720, 'px');
+        $this->render_select_control(__('Text alignment', 'market-co-delivery-guard'), 'banner_alignment', $s['banner_alignment'], array(
+            'left' => __('Left', 'market-co-delivery-guard'),
+            'center' => __('Center', 'market-co-delivery-guard'),
+            'right' => __('Right', 'market-co-delivery-guard'),
+        ));
+        $this->render_select_control(__('Banner position', 'market-co-delivery-guard'), 'banner_placement', $s['banner_placement'], array(
+            'bottom-left' => __('Bottom left', 'market-co-delivery-guard'),
+            'bottom-right' => __('Bottom right', 'market-co-delivery-guard'),
+            'center' => __('Center', 'market-co-delivery-guard'),
+        ));
+        $this->render_checkbox_control(__('Drop shadow', 'market-co-delivery-guard'), 'banner_shadow', $s['banner_shadow']);
+        echo '</div>';
+
+        submit_button(__('Save Banner Styles', 'market-co-delivery-guard'));
+        echo '</form>';
+        echo '</div>';
+
+        echo '<div class="marketco-admin-card marketco-preview-card">';
+        echo '<h2>' . esc_html__('Live preview', 'market-co-delivery-guard') . '</h2>';
+        echo '<div class="marketco-banner-preview" data-marketco-banner-preview>';
+        echo '<div class="marketco-preview-banner">';
+        echo '<h2 data-marketco-preview="prompt_title">' . esc_html($s['prompt_title']) . '</h2>';
+        echo '<p class="marketco-preview-message" data-marketco-preview="prompt_message">' . esc_html($s['prompt_message']) . '</p>';
+        echo '<p class="marketco-preview-blocked" data-marketco-preview="blocked_message">' . esc_html($s['blocked_message']) . '</p>';
+        echo '<div class="marketco-preview-actions">';
+        echo '<button type="button" class="button button-primary" data-marketco-preview="allow_button_text">' . esc_html($s['allow_button_text']) . '</button>';
+        echo '<button type="button" class="button" data-marketco-preview="manual_button_text">' . esc_html($s['manual_button_text']) . '</button>';
+        echo '<button type="button" class="button marketco-gifting-link" data-marketco-preview="gift_button_text">' . esc_html($s['gift_button_text']) . '</button>';
+        echo '</div></div>';
+        echo '<div class="marketco-preview-toast">' . esc_html__('Great! We deliver to Yaba - ₦2,500', 'market-co-delivery-guard') . '</div>';
+        echo '</div>';
+        echo '</div></div>';
+    }
+
+    private function render_text_control(string $label, string $key, $value, bool $live = true): void
+    {
+        echo '<p><label>' . esc_html($label) . '<br />';
+        echo '<input type="text" name="' . esc_attr($key) . '" value="' . esc_attr((string) $value) . '"' . ($live ? ' data-style-key="' . esc_attr($key) . '"' : '') . ' /></label></p>';
+    }
+
+    private function render_textarea_control(string $label, string $key, $value, bool $live = true): void
+    {
+        echo '<p><label>' . esc_html($label) . '<br />';
+        echo '<textarea name="' . esc_attr($key) . '" rows="3"' . ($live ? ' data-style-key="' . esc_attr($key) . '"' : '') . '>' . esc_textarea((string) $value) . '</textarea></label></p>';
+    }
+
+    private function render_color_control(string $label, string $key, $value): void
+    {
+        echo '<p><label>' . esc_html($label) . '<br />';
+        echo '<input type="text" class="marketco-color-picker" name="' . esc_attr($key) . '" value="' . esc_attr((string) $value) . '" data-style-key="' . esc_attr($key) . '" /></label></p>';
+    }
+
+    private function render_number_control(string $label, string $key, $value, float $min, float $max, string $suffix = '', float $step = 1): void
+    {
+        echo '<p><label>' . esc_html($label) . ($suffix ? ' (' . esc_html($suffix) . ')' : '') . '<br />';
+        echo '<input type="number" name="' . esc_attr($key) . '" value="' . esc_attr((string) $value) . '" min="' . esc_attr((string) $min) . '" max="' . esc_attr((string) $max) . '" step="' . esc_attr((string) $step) . '" data-style-key="' . esc_attr($key) . '" /></label></p>';
+    }
+
+    private function render_select_control(string $label, string $key, $value, array $options): void
+    {
+        echo '<p><label>' . esc_html($label) . '<br />';
+        echo '<select name="' . esc_attr($key) . '" data-style-key="' . esc_attr($key) . '">';
+        foreach ($options as $option_value => $option_label) {
+            echo '<option value="' . esc_attr((string) $option_value) . '" ' . selected((string) $value, (string) $option_value, false) . '>' . esc_html($option_label) . '</option>';
+        }
+        echo '</select></label></p>';
+    }
+
+    private function render_checkbox_control(string $label, string $key, $value): void
+    {
+        echo '<p><label><input type="checkbox" name="' . esc_attr($key) . '" value="1" ' . checked(!empty($value), true, false) . ' data-style-key="' . esc_attr($key) . '" /> ' . esc_html($label) . '</label></p>';
+    }
+
     private function render_settings_tab(): void
     {
         $settings = $this->settings->get();
@@ -335,6 +474,7 @@ final class Marketco_DG_Admin
         echo '<form method="post" class="marketco-form">';
         wp_nonce_field('marketco_settings_action', 'marketco_nonce');
         echo '<input type="hidden" name="marketco_action" value="save_settings" />';
+        echo '<input type="hidden" name="settings_section" value="general" />';
 
         $toggles = array(
             'guard_enabled' => __('Enable Delivery Guard', 'market-co-delivery-guard'),
@@ -370,6 +510,7 @@ final class Marketco_DG_Admin
         echo '<form method="post" class="marketco-form">';
         wp_nonce_field('marketco_settings_action', 'marketco_nonce');
         echo '<input type="hidden" name="marketco_action" value="save_settings" />';
+        echo '<input type="hidden" name="settings_section" value="uninstall" />';
         echo '<p><label><input type="checkbox" name="cleanup_on_uninstall" value="1" ' . checked(!empty($settings['cleanup_on_uninstall']), true, false) . ' /> ' . esc_html__('Confirm data cleanup when this plugin is uninstalled', 'market-co-delivery-guard') . '</label></p>';
         submit_button(__('Save Uninstall Confirmation', 'market-co-delivery-guard'), 'secondary');
         echo '</form>';
@@ -513,8 +654,24 @@ final class Marketco_DG_Admin
     private function process_save_settings(): void
     {
         check_admin_referer('marketco_settings_action', 'marketco_nonce');
-        $this->settings->update(wp_unslash($_POST));
-        add_settings_error('marketco', 'marketco_settings_saved', __('Settings saved.', 'market-co-delivery-guard'), 'success');
+
+        $raw = wp_unslash($_POST);
+        $section = sanitize_text_field($raw['settings_section'] ?? 'general');
+        $sections = array(
+            'general' => array('guard_enabled', 'geolocation_enabled', 'gifting_enabled', 'pickup_enabled', 'header_hook_enabled'),
+            'banner' => array('banner_shadow'),
+            'uninstall' => array('cleanup_on_uninstall'),
+        );
+        $boolean_keys = $sections[$section] ?? $sections['general'];
+
+        foreach ($boolean_keys as $key) {
+            if (!array_key_exists($key, $raw)) {
+                $raw[$key] = 0;
+            }
+        }
+
+        $this->settings->update($raw);
+        add_settings_error('marketco', 'marketco_settings_saved', __('Settings saved. Banner styles are now live.', 'market-co-delivery-guard'), 'success');
     }
 
     private function process_clear_cache(): void
