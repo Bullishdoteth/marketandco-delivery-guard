@@ -98,6 +98,13 @@
         }
     }
 
+    function hideManualSelector() {
+        var manual = document.getElementById('marketco-manual-selector');
+        if (manual) {
+            manual.hidden = true;
+        }
+    }
+
     function applyUI(state, message) {
         current = Object.assign({}, emptyState(), state || current || {});
         var allowed = isAllowed(current);
@@ -169,6 +176,10 @@
             notice.hidden = allowed;
         }
 
+        if (allowed && current.has_selection) {
+            hideManualSelector();
+        }
+
         if (message) {
             showToast(message);
         }
@@ -221,7 +232,6 @@
         if ($) {
             $(document.body).trigger('update_checkout');
             $(document.body).trigger('wc_update_cart');
-            $(document.body).trigger('added_to_cart');
             $(document.body).trigger('marketco:locationChanged', [current]);
         }
         document.dispatchEvent(new CustomEvent('marketco:locationChanged', { detail: current }));
@@ -284,6 +294,7 @@
         applyUI(result.state, result.message || fallbackMessage);
         refreshCartFragments();
         hidePrompt();
+        hideManualSelector();
         hideModal();
     }
 
@@ -454,15 +465,15 @@
             storedVersion = 0;
         }
         if (storedVersion && storedVersion === Number(cfg.cacheVersion)) {
-            return;
+            return Promise.resolve();
         }
         if (!storedVersion && !readStorage()) {
             try {
                 localStorage.setItem(VERSION_KEY, String(cfg.cacheVersion));
             } catch (error) {
-                return;
+                return Promise.resolve();
             }
-            return;
+            return Promise.resolve();
         }
         try {
             localStorage.removeItem(STORAGE_KEY);
@@ -471,9 +482,9 @@
             sessionStorage.removeItem(SUPPRESS_KEY);
             localStorage.setItem(VERSION_KEY, String(cfg.cacheVersion));
         } catch (error) {
-            return;
+            return Promise.resolve();
         }
-        api('clear-location', {}, 'marketco_clear_location').catch(function () {});
+        return api('clear-location', {}, 'marketco_clear_location').catch(function () {});
     }
 
     function filterOptions(input) {
@@ -673,10 +684,11 @@
 
     function init() {
         current = Object.assign({}, emptyState(), current || {});
-        handleCacheVersion();
         bindEvents();
 
-        Promise.all([fetchServerState(), hydrateLocationOptions()]).then(function (results) {
+        handleCacheVersion().then(function () {
+            return Promise.all([fetchServerState(), hydrateLocationOptions()]);
+        }).then(function (results) {
             var envelope = results[0];
             if (envelope && envelope.success && envelope.data) {
                 persistState(envelope.data);

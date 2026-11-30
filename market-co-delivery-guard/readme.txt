@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 6.5
 Requires PHP: 8.1
 WC requires at least: 8.0
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 
 Location-based delivery guard, delivery fees, and gift orders for Market & Co in Lagos.
@@ -48,6 +48,11 @@ See `INSTALL.md` for the short install guide and `tests/acceptance.md` for the f
 8. Deny GPS on mobile Chrome. Expected: manual dropdown still works and the prompt does not loop.
 
 == Changelog ==
+
+= 1.0.1 =
+* Fixed the JavaScript error after choosing a delivery area manually.
+* Hide the delivery area banner as soon as a location is saved and keep it hidden on later visits.
+* Made saved location state restore deterministic after a visitor cache refresh.
 
 = 1.0.0 =
 * Initial production release.

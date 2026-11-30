@@ -50,6 +50,11 @@ Run these on a staging WordPress 6.5+ / WooCommerce 8.0+ install over HTTPS with
 1. Use mobile Chrome, clear site data, open the shop, and deny location permission.
 2. **Expected:** the prompt closes, manual selector opens, manual dropdown works, and the prompt does not return for 24 hours.
 
+## 9. Manual selection UX
+
+1. Open the shop with no saved location, deny location detection, and select Yaba from the manual selector.
+2. **Expected:** no JavaScript console error, the `Choose your delivery area` banner closes immediately, add-to-cart is enabled, and the selection and hidden banner survive a refresh.
+
 ## Server-side checks
 
 * `woocommerce_add_to_cart_validation` returns false for outside visitors with no gift/pickup and adds an error notice.
