@@ -95,6 +95,14 @@
         return !!(state && state.in_zone && state.location_id);
     }
 
+    function buttonFallbackLabel(button) {
+        if (button.classList.contains('product_type_variable')) {
+            return cfg.strings.selectOptions || 'Select options';
+        }
+
+        return cfg.strings.addToCart || 'Add to cart';
+    }
+
     function setBodyClass(name, enabled) {
         if (!document.body || !document.body.classList) {
             return;
@@ -162,13 +170,25 @@
             }
         });
 
+        var blockedLabel = cfg.strings.selectLocation || 'Select Delivery Location to Shop';
         var buttons = document.querySelectorAll('.add_to_cart_button, .single_add_to_cart_button, .ajax_add_to_cart, .product_type_simple, .product_type_variable');
         Array.prototype.forEach.call(buttons, function (button) {
+            var original = button.getAttribute('data-marketco-original-html');
+            var isBlockedLabel = button.textContent.trim() === blockedLabel;
+
             if (allowed) {
+                if (isBlockedLabel) {
+                    button.innerHTML = null !== original ? original : buttonFallbackLabel(button);
+                    button.removeAttribute('data-marketco-original-html');
+                }
                 button.classList.remove('marketco-add-to-cart-disabled');
                 button.removeAttribute('aria-disabled');
                 button.disabled = false;
             } else {
+                if (null === original) {
+                    button.setAttribute('data-marketco-original-html', isBlockedLabel ? buttonFallbackLabel(button) : button.innerHTML);
+                }
+                button.textContent = blockedLabel;
                 button.classList.add('marketco-add-to-cart-disabled');
                 button.setAttribute('aria-disabled', 'true');
                 button.disabled = true;
@@ -712,6 +732,7 @@
         var saved = readStorage();
         current = Object.assign({}, emptyState(), saved || {}, isMeaningfulState(cfg.state) ? cfg.state : {});
         bindEvents();
+        applyUI(current);
 
         handleCacheVersion().then(function () {
             saved = readStorage();

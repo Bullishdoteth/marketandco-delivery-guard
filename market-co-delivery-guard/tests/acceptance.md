@@ -60,6 +60,11 @@ Run these on a staging WordPress 6.5+ / WooCommerce 8.0+ install over HTTPS with
 1. Select Yaba, refresh twice, add any product to the cart, and open checkout.
 2. **Expected:** the selector still shows Yaba, the checkout order review shows `Deliver to: Yaba (Axis 4) — Delivery fee: ₦2,500`, and the cart total includes the same delivery fee.
 
+## 11. Add to cart after location selection
+
+1. Open a cached shop/product page with no saved location, select any in-zone delivery area, then reload the page.
+2. **Expected:** the button reads `Add to cart` (or the normal product label), is enabled, adds the product to the cart, and checkout is reachable.
+
 ## Server-side checks
 
 * `woocommerce_add_to_cart_validation` returns false for outside visitors with no gift/pickup and adds an error notice.

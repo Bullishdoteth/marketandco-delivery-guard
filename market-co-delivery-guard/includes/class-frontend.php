@@ -94,6 +94,8 @@ final class Marketco_DG_Frontend
                 'allowLocation' => (string) $this->settings->get_setting('allow_button_text'),
                 'chooseManually' => (string) $this->settings->get_setting('manual_button_text'),
                 'selectLocation' => __('Select Delivery Location to Shop', 'market-co-delivery-guard'),
+                'addToCart' => __('Add to cart', 'woocommerce'),
+                'selectOptions' => __('Select options', 'woocommerce'),
                 'denied' => __('Location permission was not granted. Please choose your area manually.', 'market-co-delivery-guard'),
                 'locationUnavailable' => __('We could not detect your location. Please choose your area manually.', 'market-co-delivery-guard'),
                 'insecureContext' => __('Location detection requires HTTPS. Please choose your area manually.', 'market-co-delivery-guard'),
@@ -299,19 +301,11 @@ final class Marketco_DG_Frontend
 
     public function loop_button_text($text, $product = null)
     {
-        if (!$this->state->effective_delivery()['allowed']) {
-            return __('Select Delivery Location to Shop', 'market-co-delivery-guard');
-        }
-
         return $text;
     }
 
     public function single_button_text($text, $product = null)
     {
-        if (!$this->state->effective_delivery()['allowed']) {
-            return __('Select Delivery Location to Shop', 'market-co-delivery-guard');
-        }
-
         return $text;
     }
 
