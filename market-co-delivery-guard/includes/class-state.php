@@ -23,17 +23,18 @@ final class Marketco_DG_State
         }
 
         $stored = WC()->session->get(MARKETCO_DG_SESSION_KEY);
-        if (!empty($stored)) {
+        if ($this->is_meaningful_state($stored)) {
             return;
         }
 
         $cookie_state = $this->read_cookie();
-        if (!$cookie_state) {
+        if (!$this->is_meaningful_state($cookie_state)) {
             return;
         }
 
         WC()->session->set_customer_session_cookie(true);
         WC()->session->set(MARKETCO_DG_SESSION_KEY, $cookie_state);
+        $this->cached_state = null;
     }
 
     public function get_state(): array
@@ -48,11 +49,11 @@ final class Marketco_DG_State
             $raw = WC()->session->get(MARKETCO_DG_SESSION_KEY);
         }
 
-        if (empty($raw)) {
+        if (!$this->is_meaningful_state($raw)) {
             $raw = $this->read_php_session();
         }
 
-        if (empty($raw)) {
+        if (!$this->is_meaningful_state($raw)) {
             $raw = $this->read_cookie();
         }
 
@@ -338,6 +339,19 @@ final class Marketco_DG_State
         }
 
         return $result;
+    }
+
+    private function is_meaningful_state($state): bool
+    {
+        if (!is_array($state)) {
+            return false;
+        }
+
+        return !empty($state['has_selection'])
+            || !empty($state['location_id'])
+            || !empty($state['gifting'])
+            || !empty($state['recipient_location_id'])
+            || !empty($state['pickup']);
     }
 
     private function read_cookie(): ?array

@@ -106,6 +106,15 @@
     padding-top: 6px;
 }
 
+.marketco-checkout-summary {
+    background: var(--marketco-cream);
+    border: 1px solid var(--marketco-border);
+    border-radius: var(--marketco-radius);
+    color: var(--marketco-green);
+    margin: 0 0 16px;
+    padding: 12px 16px;
+}
+
 .marketco-geo-prompt,
 .marketco-blocked-notice,
 .marketco-modal-card {

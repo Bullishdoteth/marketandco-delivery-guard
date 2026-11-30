@@ -55,6 +55,11 @@ Run these on a staging WordPress 6.5+ / WooCommerce 8.0+ install over HTTPS with
 1. Open the shop with no saved location, deny location detection, and select Yaba from the manual selector.
 2. **Expected:** no JavaScript console error, the `Choose your delivery area` banner closes immediately, add-to-cart is enabled, and the selection and hidden banner survive a refresh.
 
+## 10. Persistent checkout details
+
+1. Select Yaba, refresh twice, add any product to the cart, and open checkout.
+2. **Expected:** the selector still shows Yaba, the checkout order review shows `Deliver to: Yaba (Axis 4) — Delivery fee: ₦2,500`, and the cart total includes the same delivery fee.
+
 ## Server-side checks
 
 * `woocommerce_add_to_cart_validation` returns false for outside visitors with no gift/pickup and adds an error notice.

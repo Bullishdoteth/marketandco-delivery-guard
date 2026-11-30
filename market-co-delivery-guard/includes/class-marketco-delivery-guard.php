@@ -125,6 +125,7 @@ final class Marketco_Delivery_Guard
         add_action('woocommerce_checkout_process', array($this->frontend, 'validate_checkout'), 10);
         add_action('woocommerce_after_checkout_validation', array($this->frontend, 'validate_checkout_after'), 10, 2);
         add_action('woocommerce_cart_calculate_fees', array($this->fees, 'add_fee'), 20, 1);
+        add_action('woocommerce_review_order_before_payment', array($this->frontend, 'render_checkout_delivery_summary'));
         add_action('woocommerce_checkout_create_order', array($this->gifting, 'save_order_meta'), 10, 2);
         add_action('woocommerce_store_api_checkout_update_order_from_request', array($this->gifting, 'save_store_api_order_meta'), 10, 2);
         add_action('woocommerce_admin_order_data_after_billing_address', array($this->gifting, 'render_admin_order_details'), 10, 1);

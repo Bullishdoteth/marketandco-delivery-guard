@@ -117,6 +117,37 @@ final class Marketco_DG_Frontend
         }
     }
 
+    public function render_checkout_delivery_summary(): void
+    {
+        if (!$this->settings->is_enabled('guard_enabled')) {
+            return;
+        }
+
+        $delivery = $this->state->effective_delivery();
+        if (empty($delivery['allowed']) || 'guard_disabled' === $delivery['reason']) {
+            return;
+        }
+
+        if ('pickup' === $delivery['mode']) {
+            $title = __('Pickup', 'market-co-delivery-guard');
+        } elseif ('gifting' === $delivery['mode']) {
+            $title = __('Gift delivery to', 'market-co-delivery-guard');
+        } else {
+            $title = __('Deliver to', 'market-co-delivery-guard');
+        }
+
+        $location = '' !== $delivery['location_name'] ? $delivery['location_name'] : __('Store', 'market-co-delivery-guard');
+        $axis = '' !== $delivery['axis_name'] ? $delivery['axis_name'] : '';
+
+        echo '<div class="marketco-checkout-summary">';
+        echo '<strong>' . esc_html($title) . ':</strong> ' . esc_html($location);
+        if ('' !== $axis) {
+            echo ' (' . esc_html($axis) . ')';
+        }
+        echo ' &mdash; ' . esc_html__('Delivery fee', 'market-co-delivery-guard') . ': ' . esc_html($this->settings->format_fee((float) $delivery['fee']));
+        echo '</div>';
+    }
+
     public function render_selector(array $args = array()): string
     {
         $this->selector_index++;

@@ -4,7 +4,7 @@
 2. Activate `Market & Co - Delivery Guard` and make sure WooCommerce 8.0+ is active.
 3. Visit WooCommerce > Delivery Locations to confirm the 6 axes and all seeded Lagos locations are present.
 4. Add the selector with `[marketco_delivery_selector]`, the `Market & Co - Delivery Location` widget/block, or enable the header hook setting for themes that declare `add_theme_support( 'marketco_header_location' )`.
-5. Open Settings in the plugin page, confirm HTTPS is active, then test the 8 acceptance cases in `tests/acceptance.md`.
+5. Open Settings in the plugin page, confirm HTTPS is active, then test the acceptance cases in `tests/acceptance.md`.
 
 # Notes
 

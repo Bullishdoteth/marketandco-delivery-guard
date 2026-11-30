@@ -41,6 +41,14 @@
         }
     }
 
+    function isMeaningfulState(state) {
+        if (!state) {
+            return false;
+        }
+
+        return !!(state.has_selection || state.location_id || state.gifting || state.recipient_location_id || state.pickup);
+    }
+
     function readStorage() {
         var value = null;
         try {
@@ -286,39 +294,57 @@
         });
     }
 
-    function handleResult(result, fallbackMessage) {
+    function handleResult(result, fallbackMessage, silent) {
         if (!result || !result.state) {
             return;
         }
         persistState(result.state);
-        applyUI(result.state, result.message || fallbackMessage);
+        applyUI(result.state, silent ? '' : (result.message || fallbackMessage));
+        if (silent) {
+            return;
+        }
         refreshCartFragments();
         hidePrompt();
         hideManualSelector();
         hideModal();
     }
 
-    function setLocation(locationId) {
+    function setLocation(locationId, silent) {
         if (!locationId) {
             return;
         }
         api('set-location', { location_id: locationId }, 'marketco_set_location')
             .then(function (result) {
-                handleResult(result);
+                handleResult(result, undefined, silent);
             })
             .catch(function (error) {
-                showToast(error.message);
+                if (!silent) {
+                    showToast(error.message);
+                }
             });
     }
 
-    function setPickup(enabled) {
+    function setPickup(enabled, silent) {
         api('set-pickup', { pickup: enabled ? 1 : 0 }, 'marketco_set_pickup')
             .then(function (result) {
-                handleResult(result, enabled ? cfg.strings.pickupSelected : cfg.strings.pickupCleared);
+                handleResult(result, enabled ? cfg.strings.pickupSelected : cfg.strings.pickupCleared, silent);
             })
             .catch(function (error) {
-                showToast(error.message);
+                if (!silent) {
+                    showToast(error.message);
+                }
             });
+    }
+
+    function restoreGift(state) {
+        api('set-gifting', {
+            recipient_name: state.recipient_name,
+            recipient_phone: state.recipient_phone,
+            recipient_address: state.recipient_address,
+            recipient_location_id: state.recipient_location_id
+        }, 'marketco_set_gifting').then(function (result) {
+            handleResult(result, undefined, true);
+        }).catch(function () {});
     }
 
     function clearGift() {
@@ -683,19 +709,37 @@
     }
 
     function init() {
-        current = Object.assign({}, emptyState(), current || {});
+        var saved = readStorage();
+        current = Object.assign({}, emptyState(), saved || {}, isMeaningfulState(cfg.state) ? cfg.state : {});
         bindEvents();
 
         handleCacheVersion().then(function () {
+            saved = readStorage();
+            current = Object.assign({}, emptyState(), saved || {}, isMeaningfulState(cfg.state) ? cfg.state : {});
             return Promise.all([fetchServerState(), hydrateLocationOptions()]);
         }).then(function (results) {
             var envelope = results[0];
-            if (envelope && envelope.success && envelope.data) {
-                persistState(envelope.data);
+            var serverState = envelope && envelope.success && envelope.data ? envelope.data : null;
+
+            if (isMeaningfulState(serverState)) {
+                current = Object.assign({}, emptyState(), current, serverState);
             }
+
+            persistState(current);
             applyUI(current);
             maybeShowPrompt();
+
+            if (isMeaningfulState(saved) && !isMeaningfulState(serverState)) {
+                if (saved.location_id) {
+                    setLocation(saved.location_id, true);
+                } else if (saved.gifting && saved.recipient_location_id) {
+                    restoreGift(saved);
+                } else if (saved.pickup && cfg.pickupEnabled) {
+                    setPickup(true, true);
+                }
+            }
         }).catch(function () {
+            persistState(current);
             applyUI(current);
             maybeShowPrompt();
         });
