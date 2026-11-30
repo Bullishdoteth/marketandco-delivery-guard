@@ -372,7 +372,12 @@
         }
     }
 
-    function denyLocation() {
+    function chooseManually(message) {
+        var manual = document.getElementById('marketco-manual-selector');
+        if (manual) {
+            manual.hidden = false;
+        }
+
         try {
             localStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
             sessionStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
@@ -380,17 +385,28 @@
             return;
         }
         hidePrompt();
-        showToast(cfg.strings.denied || 'Please choose your area manually.');
+        showToast(message || 'Please choose your area manually.');
         openSelector();
     }
 
+    function denyLocation() {
+        chooseManually(cfg.strings.denied || 'Location permission was not granted. Please choose your area manually.');
+    }
+
     function requestLocation() {
-        if (!navigator.geolocation) {
-            denyLocation();
+        if (window.isSecureContext === false && ['localhost', '127.0.0.1'].indexOf(window.location.hostname) === -1) {
+            chooseManually(cfg.strings.insecureContext || 'Location detection requires HTTPS. Please choose your area manually.');
             return;
         }
+
+        if (!navigator.geolocation) {
+            chooseManually(cfg.strings.locationUnavailable || 'We could not detect your location. Please choose your area manually.');
+            return;
+        }
+
         showToast(cfg.strings.checking || 'Checking your location...');
-        navigator.geolocation.getCurrentPosition(function (position) {
+
+        function onSuccess(position) {
             api('check-location', {
                 lat: position.coords.latitude,
                 lng: position.coords.longitude
@@ -399,11 +415,34 @@
             }).catch(function (error) {
                 showToast(error.message);
             });
-        }, function () {
-            denyLocation();
+        }
+
+        function onError(error, retried) {
+            if (error && error.code === 1) {
+                denyLocation();
+                return;
+            }
+
+            if (!retried) {
+                navigator.geolocation.getCurrentPosition(onSuccess, function (retryError) {
+                    onError(retryError, true);
+                }, {
+                    enableHighAccuracy: false,
+                    timeout: 15000,
+                    maximumAge: 60000
+                });
+                return;
+            }
+
+            chooseManually(cfg.strings.locationUnavailable || 'We could not detect your location. Please choose your area manually.');
+        }
+
+        navigator.geolocation.getCurrentPosition(onSuccess, function (error) {
+            onError(error, false);
         }, {
             enableHighAccuracy: true,
-            timeout: 10000
+            timeout: 10000,
+            maximumAge: 0
         });
     }
 
@@ -549,34 +588,105 @@
         });
     }
 
+    function restBase() {
+        return String(cfg.restUrl || '').replace(/\/$/, '');
+    }
+
+    function makeOption(value, label) {
+        var option = document.createElement('option');
+        option.value = String(value);
+        option.textContent = label;
+        return option;
+    }
+
+    function hasOption(select, value) {
+        return Array.prototype.some.call(select.options, function (option) {
+            return option.value === String(value);
+        });
+    }
+
+    function hydrateLocationOptions() {
+        var base = restBase();
+        if (!base) {
+            return Promise.resolve(false);
+        }
+
+        return fetch(base + '/locations', {
+            credentials: 'same-origin',
+            headers: { 'X-WP-Nonce': String(cfg.nonce || '') }
+        }).then(function (response) {
+            return response.ok ? response.json() : null;
+        }).then(function (envelope) {
+            if (!envelope || !envelope.success || !envelope.data || !Array.isArray(envelope.data.groups)) {
+                return false;
+            }
+
+            var selects = document.querySelectorAll('.marketco-location-select, .marketco-recipient-select');
+            var placeholder = cfg.strings.selectArea || 'Select Delivery Area';
+
+            Array.prototype.forEach.call(selects, function (select) {
+                var previous = select.value;
+                var desired = select.classList.contains('marketco-recipient-select') ? current.recipient_location_id : current.location_id;
+
+                select.textContent = '';
+                select.appendChild(makeOption(0, placeholder));
+
+                envelope.data.groups.forEach(function (group) {
+                    var optgroup = document.createElement('optgroup');
+                    optgroup.label = String(group.label || group.name || '');
+
+                    (group.locations || []).forEach(function (location) {
+                        optgroup.appendChild(makeOption(location.id, location.name));
+                    });
+
+                    select.appendChild(optgroup);
+                });
+
+                if (hasOption(select, previous)) {
+                    select.value = previous;
+                } else if (hasOption(select, desired)) {
+                    select.value = String(desired);
+                }
+            });
+
+            return true;
+        }).catch(function () {
+            return false;
+        });
+    }
+
+    function fetchServerState() {
+        var base = restBase();
+        if (!base) {
+            return Promise.resolve(null);
+        }
+
+        return fetch(base + '/state', {
+            credentials: 'same-origin',
+            headers: { 'X-WP-Nonce': String(cfg.nonce || '') }
+        }).then(function (response) {
+            return response.ok ? response.json() : null;
+        }).catch(function () {
+            return null;
+        });
+    }
+
     function init() {
         current = Object.assign({}, emptyState(), current || {});
         handleCacheVersion();
         bindEvents();
 
-        var base = String(cfg.restUrl || '').replace(/\/$/, '');
-        if (base) {
-            fetch(base + '/state', {
-                credentials: 'same-origin',
-                headers: { 'X-WP-Nonce': String(cfg.nonce || '') }
-            }).then(function (response) {
-                return response.ok ? response.json() : null;
-            }).then(function (envelope) {
-                if (envelope && envelope.success && envelope.data) {
-                    persistState(envelope.data);
-                    applyUI(envelope.data);
-                } else {
-                    applyUI(current);
-                }
-                maybeShowPrompt();
-            }).catch(function () {
-                applyUI(current);
-                maybeShowPrompt();
-            });
-        } else {
+        Promise.all([fetchServerState(), hydrateLocationOptions()]).then(function (results) {
+            var envelope = results[0];
+            if (envelope && envelope.success && envelope.data) {
+                persistState(envelope.data);
+            }
             applyUI(current);
             maybeShowPrompt();
-        }
+        }).catch(function () {
+            applyUI(current);
+            maybeShowPrompt();
+        });
     }
 
     if (document.readyState === 'loading') {

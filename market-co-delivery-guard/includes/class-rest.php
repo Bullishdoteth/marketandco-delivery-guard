@@ -63,6 +63,12 @@ final class Marketco_DG_REST
             'permission_callback' => array($this, 'permission_check'),
         ));
 
+        register_rest_route('marketco/v1', '/locations', array(
+            'methods' => WP_REST_Server::READABLE,
+            'callback' => array($this, 'get_locations'),
+            'permission_callback' => array($this, 'permission_check'),
+        ));
+
         register_rest_route('marketco/v1', '/clear-location', array(
             'methods' => WP_REST_Server::CREATABLE,
             'callback' => array($this, 'clear_location'),
@@ -159,6 +165,41 @@ final class Marketco_DG_REST
     public function get_state(WP_REST_Request $request): WP_REST_Response
     {
         return rest_ensure_response(array('success' => true, 'data' => $this->state->get_state_for_js()));
+    }
+
+    public function get_locations(WP_REST_Request $request): WP_REST_Response
+    {
+        $axes = $this->repository->get_active_axes();
+        $locations = $this->repository->get_locations(array('active' => 1));
+        $groups = array();
+
+        foreach ($axes as $axis) {
+            if (empty($axis['is_active'])) {
+                continue;
+            }
+
+            $items = array();
+
+            foreach ($locations as $location) {
+                if ((int) $location['axis_id'] !== (int) $axis['id'] || empty($location['axis_is_active'])) {
+                    continue;
+                }
+
+                $items[] = array(
+                    'id' => (int) $location['id'],
+                    'name' => (string) $location['name'],
+                );
+            }
+
+            $groups[] = array(
+                'id' => (int) $axis['id'],
+                'name' => (string) $axis['name'],
+                'label' => $axis['name'] . ' - ' . $this->settings->format_fee((float) $axis['fee']),
+                'locations' => $items,
+            );
+        }
+
+        return rest_ensure_response(array('success' => true, 'data' => array('groups' => $groups)));
     }
 
     public function clear_location(WP_REST_Request $request): WP_REST_Response

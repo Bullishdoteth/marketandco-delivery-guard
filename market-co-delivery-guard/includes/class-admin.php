@@ -47,6 +47,10 @@ final class Marketco_DG_Admin
         if (!is_ssl() && function_exists('wc_get_screen_ids')) {
             echo '<div class="notice notice-warning is-dismissible"><p>' . esc_html__('Market & Co - Delivery Guard: geolocation requires HTTPS. Enable SSL before testing location detection.', 'market-co-delivery-guard') . '</p></div>';
         }
+
+        if (0 === (int) $this->repository->count_active_locations()) {
+            echo '<div class="notice notice-error is-dismissible"><p>' . esc_html__('Market & Co - Delivery Guard: no active delivery locations were found. Add or activate locations under WooCommerce > Delivery Locations > Locations.', 'market-co-delivery-guard') . '</p></div>';
+        }
     }
 
     public function process_actions(): void
