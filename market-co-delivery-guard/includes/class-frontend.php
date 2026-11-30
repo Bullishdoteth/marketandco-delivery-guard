@@ -44,7 +44,10 @@ final class Marketco_DG_Frontend
     public function register_shortcodes(): void
     {
         add_shortcode('marketco_delivery_selector', function ($atts): string {
-            return $this->render_selector((array) $atts);
+            $args = (array) $atts;
+            $args['compact'] = true;
+
+            return $this->render_selector($args);
         });
     }
 
@@ -115,11 +118,20 @@ final class Marketco_DG_Frontend
         $axes = $this->repository->get_active_axes();
         $locations = $this->repository->get_locations(array('active' => 1));
         $selected = (int) $state['location_id'];
+        $compact = !empty($args['compact']);
 
-        $html = '<div class="marketco-selector" id="' . esc_attr($id) . '" data-marketco-selector>';
-        $html .= '<span class="marketco-selector-pin" aria-hidden="true">📍</span>';
+        $html = '<div class="marketco-selector' . ($compact ? ' marketco-selector--compact' : '') . '" id="' . esc_attr($id) . '" data-marketco-selector>';
+
+        if (!$compact) {
+            $html .= '<span class="marketco-selector-pin" aria-hidden="true">📍</span>';
+        }
+
         $html .= '<span class="marketco-selector-label">' . esc_html__('Deliver to:', 'market-co-delivery-guard') . '</span>';
-        $html .= '<input type="search" class="marketco-location-search" aria-label="' . esc_attr__('Search delivery areas', 'market-co-delivery-guard') . '" placeholder="' . esc_attr__('Search area', 'market-co-delivery-guard') . '" />';
+
+        if (!$compact) {
+            $html .= '<input type="search" class="marketco-location-search" aria-label="' . esc_attr__('Search delivery areas', 'market-co-delivery-guard') . '" placeholder="' . esc_attr__('Search area', 'market-co-delivery-guard') . '" />';
+        }
+
         $html .= '<select class="marketco-location-select" name="marketco_location_id" aria-label="' . esc_attr__('Delivery location', 'market-co-delivery-guard') . '">';
         $html .= '<option value="0">' . esc_html__('Select Delivery Area', 'market-co-delivery-guard') . '</option>';
 
@@ -139,25 +151,28 @@ final class Marketco_DG_Frontend
 
         $html .= '</select>';
 
-        if ($this->settings->is_enabled('geolocation_enabled')) {
-            $html .= '<button type="button" class="marketco-use-location">' . esc_html__('Use My Location', 'market-co-delivery-guard') . '</button>';
+        if (!$compact) {
+            if ($this->settings->is_enabled('geolocation_enabled')) {
+                $html .= '<button type="button" class="marketco-use-location">' . esc_html__('Use My Location', 'market-co-delivery-guard') . '</button>';
+            }
+
+            if ($this->settings->is_enabled('gifting_enabled')) {
+                $html .= '<button type="button" class="marketco-gifting-link" data-marketco-open-gifting>' . esc_html__('Gifting?', 'market-co-delivery-guard') . '</button>';
+            }
+
+            $html .= '<span class="marketco-selector-status" data-marketco-status>';
+            if ($state['in_zone']) {
+                $html .= esc_html($state['location_name'] . ' - ' . $this->settings->format_fee((float) $state['fee']));
+            } elseif ($state['has_selection'] && false === $state['in_zone']) {
+                $html .= esc_html__('Outside delivery areas', 'market-co-delivery-guard');
+            } elseif ('gifting' === $this->state->effective_delivery()['reason']) {
+                $html .= esc_html__('Gift delivery', 'market-co-delivery-guard');
+            } else {
+                $html .= esc_html__('No area selected', 'market-co-delivery-guard');
+            }
+            $html .= '</span>';
         }
 
-        if ($this->settings->is_enabled('gifting_enabled')) {
-            $html .= '<button type="button" class="marketco-gifting-link" data-marketco-open-gifting>' . esc_html__('Gifting?', 'market-co-delivery-guard') . '</button>';
-        }
-
-        $html .= '<span class="marketco-selector-status" data-marketco-status>';
-        if ($state['in_zone']) {
-            $html .= esc_html($state['location_name'] . ' - ' . $this->settings->format_fee((float) $state['fee']));
-        } elseif ($state['has_selection'] && false === $state['in_zone']) {
-            $html .= esc_html__('Outside delivery areas', 'market-co-delivery-guard');
-        } elseif ('gifting' === $this->state->effective_delivery()['reason']) {
-            $html .= esc_html__('Gift delivery', 'market-co-delivery-guard');
-        } else {
-            $html .= esc_html__('No area selected', 'market-co-delivery-guard');
-        }
-        $html .= '</span>';
         $html .= '</div>';
 
         return $html;
@@ -183,6 +198,9 @@ final class Marketco_DG_Frontend
             echo '<div class="marketco-prompt-actions">';
             echo '<button type="button" class="button button-primary marketco-prompt-allow">' . esc_html($this->strings('allowLocation')) . '</button>';
             echo '<button type="button" class="button marketco-prompt-manual">' . esc_html($this->strings('chooseManually')) . '</button>';
+            if ($this->settings->is_enabled('gifting_enabled')) {
+                echo '<button type="button" class="button marketco-gifting-link" data-marketco-open-gifting>' . esc_html__('Gifting?', 'market-co-delivery-guard') . '</button>';
+            }
             echo '</div></div>';
         }
 

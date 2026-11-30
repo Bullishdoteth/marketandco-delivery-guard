@@ -23,6 +23,22 @@
     width: 100%;
 }
 
+.marketco-selector--compact {
+    background: var(--marketco-white);
+    border-color: #e3e3e3;
+    box-shadow: none;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 8px 12px;
+    width: auto;
+}
+
+.marketco-selector--compact .marketco-location-select {
+    flex: 1 1 200px;
+    min-width: 180px;
+}
+
 .marketco-selector-pin {
     font-size: 18px;
     line-height: 1;
