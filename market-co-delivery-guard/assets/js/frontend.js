@@ -6,6 +6,7 @@
     var STORAGE_KEY = 'marketco_location';
     var SESSION_KEY = 'marketco_location';
     var SUPPRESS_KEY = 'marketco_location_suppressed_until';
+    var NOTICE_DISMISS_KEY = 'marketco_notice_dismissed';
     var VERSION_KEY = 'marketco_cache_version';
     var DAY = 24 * 60 * 60 * 1000;
     var current = cfg.state || {};
@@ -121,6 +122,30 @@
         }
     }
 
+    function isBlockedNoticeDismissed() {
+        try {
+            return sessionStorage.getItem(NOTICE_DISMISS_KEY) === '1';
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function dismissBlockedNotice() {
+        try {
+            sessionStorage.setItem(NOTICE_DISMISS_KEY, '1');
+        } catch (error) {
+            return;
+        }
+    }
+
+    function clearBlockedNoticeDismissal() {
+        try {
+            sessionStorage.removeItem(NOTICE_DISMISS_KEY);
+        } catch (error) {
+            return;
+        }
+    }
+
     function applyUI(state, message) {
         current = Object.assign({}, emptyState(), state || current || {});
         var allowed = isAllowed(current);
@@ -199,9 +224,13 @@
         setBodyClass('marketco-outside', false === current.in_zone && !current.gifting && !current.pickup);
         setBodyClass('marketco-no-location', !current.has_selection && !!cfg.guardEnabled);
 
+        if (allowed) {
+            clearBlockedNoticeDismissal();
+        }
+
         var notice = document.getElementById('marketco-blocked-notice');
         if (notice) {
-            notice.hidden = allowed;
+            notice.hidden = allowed || isBlockedNoticeDismissed();
         }
 
         if (allowed && current.has_selection) {
@@ -237,6 +266,32 @@
         var prompt = document.getElementById('marketco-geo-prompt');
         if (prompt) {
             prompt.hidden = true;
+        }
+    }
+
+    function dismissPrompt() {
+        try {
+            localStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+            sessionStorage.setItem(SUPPRESS_KEY, String(Date.now() + DAY));
+        } catch (error) {
+            hidePrompt();
+            return;
+        }
+        hidePrompt();
+    }
+
+    function dismissBanner(kind) {
+        if (kind === 'geo-prompt') {
+            dismissPrompt();
+            return;
+        }
+
+        if (kind === 'blocked-notice') {
+            dismissBlockedNotice();
+            var notice = document.getElementById('marketco-blocked-notice');
+            if (notice) {
+                notice.hidden = true;
+            }
         }
     }
 
@@ -584,6 +639,11 @@
         $(document).on('click', '[data-marketco-open-gifting]', function (event) {
             event.preventDefault();
             openGiftModal();
+        });
+
+        $(document).on('click', '[data-marketco-dismiss]', function (event) {
+            event.preventDefault();
+            dismissBanner(this.getAttribute('data-marketco-dismiss'));
         });
 
         $(document).on('click', '.marketco-modal-close', function (event) {

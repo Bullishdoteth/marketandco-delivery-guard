@@ -236,6 +236,7 @@ final class Marketco_DG_Frontend
 
         if ($this->settings->is_enabled('geolocation_enabled')) {
             echo '<div class="marketco-geo-prompt ' . esc_attr($placement_class) . '" id="marketco-geo-prompt" role="dialog" aria-modal="false" aria-labelledby="marketco-geo-title" hidden>';
+            echo '<button type="button" class="marketco-banner-close" data-marketco-dismiss="geo-prompt" aria-label="' . esc_attr__('Dismiss', 'market-co-delivery-guard') . '">×</button>';
             echo '<h2 id="marketco-geo-title">' . esc_html((string) $this->settings->get_setting('prompt_title')) . '</h2>';
             echo '<p>' . esc_html((string) $this->settings->get_setting('prompt_message')) . '</p>';
             echo '<div class="marketco-prompt-actions">';
@@ -248,6 +249,7 @@ final class Marketco_DG_Frontend
         }
 
         echo '<div class="marketco-blocked-notice ' . esc_attr($placement_class) . '" id="marketco-blocked-notice" role="status" hidden>';
+        echo '<button type="button" class="marketco-banner-close" data-marketco-dismiss="blocked-notice" aria-label="' . esc_attr__('Dismiss', 'market-co-delivery-guard') . '">×</button>';
         echo '<p class="marketco-blocked-message">' . esc_html((string) $this->settings->get_setting('blocked_message')) . '</p>';
 
         if ($this->settings->is_enabled('gifting_enabled')) {

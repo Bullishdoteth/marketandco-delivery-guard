@@ -159,6 +159,30 @@
     margin-top: 0;
 }
 
+.marketco-geo-prompt h2,
+.marketco-blocked-message {
+    padding-right: 28px;
+}
+
+.marketco-banner-close {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    font-size: 24px;
+    line-height: 1;
+    padding: 4px 8px;
+    position: absolute;
+    right: 8px;
+    top: 4px;
+    z-index: 1;
+}
+
+.marketco-banner-close:hover,
+.marketco-banner-close:focus-visible {
+    opacity: 0.65;
+}
+
 .marketco-prompt-actions {
     display: flex;
     flex-wrap: wrap;
