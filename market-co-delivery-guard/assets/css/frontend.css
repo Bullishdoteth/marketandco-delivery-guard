@@ -107,7 +107,7 @@
 }
 
 .marketco-checkout-summary {
-    background: var(--marketco-cream);
+    background: var(--marketco-white);
     border: 1px solid var(--marketco-border);
     border-radius: var(--marketco-radius);
     color: var(--marketco-green);
