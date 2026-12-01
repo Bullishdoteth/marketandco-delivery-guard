@@ -230,7 +230,7 @@
 
         var notice = document.getElementById('marketco-blocked-notice');
         if (notice) {
-            notice.hidden = allowed || isBlockedNoticeDismissed();
+            notice.hidden = allowed || isBlockedNoticeDismissed() || false === cfg.noticeBannerEnabled;
         }
 
         if (allowed && current.has_selection) {

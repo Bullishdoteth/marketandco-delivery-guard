@@ -83,6 +83,7 @@ final class Marketco_DG_Frontend
             'guardEnabled' => $this->settings->is_enabled('guard_enabled'),
             'geoEnabled' => $this->settings->is_enabled('geolocation_enabled'),
             'giftingEnabled' => $this->settings->is_enabled('gifting_enabled'),
+            'noticeBannerEnabled' => $this->settings->is_enabled('notice_banner_enabled'),
             'pickupEnabled' => $this->settings->is_enabled('pickup_enabled'),
             'cacheVersion' => (int) $this->settings->get_setting('cache_version', 1),
             'blockedMessage' => (string) $this->settings->get_setting('blocked_message'),
@@ -248,23 +249,25 @@ final class Marketco_DG_Frontend
             echo '</div></div>';
         }
 
-        echo '<div class="marketco-blocked-notice ' . esc_attr($placement_class) . '" id="marketco-blocked-notice" role="status" hidden>';
-        echo '<button type="button" class="marketco-banner-close" data-marketco-dismiss="blocked-notice" aria-label="' . esc_attr__('Dismiss', 'market-co-delivery-guard') . '">×</button>';
-        echo '<p class="marketco-blocked-message">' . esc_html((string) $this->settings->get_setting('blocked_message')) . '</p>';
+        if ($this->settings->is_enabled('notice_banner_enabled')) {
+            echo '<div class="marketco-blocked-notice ' . esc_attr($placement_class) . '" id="marketco-blocked-notice" role="status" hidden>';
+            echo '<button type="button" class="marketco-banner-close" data-marketco-dismiss="blocked-notice" aria-label="' . esc_attr__('Dismiss', 'market-co-delivery-guard') . '">×</button>';
+            echo '<p class="marketco-blocked-message">' . esc_html((string) $this->settings->get_setting('blocked_message')) . '</p>';
 
-        if ($this->settings->is_enabled('gifting_enabled')) {
-            echo '<p>' . esc_html((string) $this->settings->get_setting('gifting_explanation')) . '</p>';
-            echo '<label class="marketco-gift-toggle"><input type="checkbox" class="marketco-gift-toggle-checkbox" value="1" /> ';
-            echo esc_html((string) $this->settings->get_setting('gift_toggle_text')) . '</label>';
-            $this->render_gift_form('marketco-panel-gift');
+            if ($this->settings->is_enabled('gifting_enabled')) {
+                echo '<p>' . esc_html((string) $this->settings->get_setting('gifting_explanation')) . '</p>';
+                echo '<label class="marketco-gift-toggle"><input type="checkbox" class="marketco-gift-toggle-checkbox" value="1" /> ';
+                echo esc_html((string) $this->settings->get_setting('gift_toggle_text')) . '</label>';
+                $this->render_gift_form('marketco-panel-gift');
+            }
+
+            if ($this->settings->is_enabled('pickup_enabled')) {
+                echo '<label class="marketco-pickup-toggle"><input type="checkbox" class="marketco-pickup-checkbox" value="1" /> ';
+                echo esc_html(sprintf(__('Pick up instead at %s', 'market-co-delivery-guard'), (string) $this->settings->get_setting('pickup_address'))) . '</label>';
+            }
+
+            echo '</div>';
         }
-
-        if ($this->settings->is_enabled('pickup_enabled')) {
-            echo '<label class="marketco-pickup-toggle"><input type="checkbox" class="marketco-pickup-checkbox" value="1" /> ';
-            echo esc_html(sprintf(__('Pick up instead at %s', 'market-co-delivery-guard'), (string) $this->settings->get_setting('pickup_address'))) . '</label>';
-        }
-
-        echo '</div>';
 
         if ($this->settings->is_enabled('gifting_enabled')) {
             echo '<div class="marketco-modal" id="marketco-gift-modal" role="dialog" aria-modal="true" aria-labelledby="marketco-gift-modal-title" hidden>';

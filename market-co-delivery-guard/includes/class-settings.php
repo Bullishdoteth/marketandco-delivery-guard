@@ -19,6 +19,7 @@ final class Marketco_DG_Settings
             'guard_enabled' => 1,
             'geolocation_enabled' => 1,
             'gifting_enabled' => 1,
+            'notice_banner_enabled' => 1,
             'blocked_message' => "We don't deliver to your location yet. You can still order as a gift for someone in our delivery areas.",
             'gifting_explanation' => 'Shopping from outside our delivery areas? You can place a gift order for someone in one of our delivery locations.',
             'pickup_enabled' => 1,

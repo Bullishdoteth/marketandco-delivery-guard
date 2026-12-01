@@ -484,6 +484,7 @@ final class Marketco_DG_Admin
             'guard_enabled' => __('Enable Delivery Guard', 'market-co-delivery-guard'),
             'geolocation_enabled' => __('Enable Geolocation Prompt', 'market-co-delivery-guard'),
             'gifting_enabled' => __('Enable Gifting Mode', 'market-co-delivery-guard'),
+            'notice_banner_enabled' => __('Show delivery location notice banner (add-to-cart stays blocked)', 'market-co-delivery-guard'),
             'pickup_enabled' => __('Enable Pickup Option', 'market-co-delivery-guard'),
             'header_hook_enabled' => __('Auto-render selector in supported theme header', 'market-co-delivery-guard'),
         );
@@ -662,7 +663,7 @@ final class Marketco_DG_Admin
         $raw = wp_unslash($_POST);
         $section = sanitize_text_field($raw['settings_section'] ?? 'general');
         $sections = array(
-            'general' => array('guard_enabled', 'geolocation_enabled', 'gifting_enabled', 'pickup_enabled', 'header_hook_enabled'),
+            'general' => array('guard_enabled', 'geolocation_enabled', 'gifting_enabled', 'notice_banner_enabled', 'pickup_enabled', 'header_hook_enabled'),
             'banner' => array('banner_shadow'),
             'uninstall' => array('cleanup_on_uninstall'),
         );
