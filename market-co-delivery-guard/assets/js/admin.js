@@ -85,71 +85,6 @@
         }
     }
 
-    function initColorPickers(scope) {
-        if (!$.fn.wpColorPicker) {
-            return;
-        }
-
-        $(scope).find('.marketco-color-picker').each(function () {
-            var $input = $(this);
-            if ($input.data('marketco-color-init')) {
-                return;
-            }
-            $input.data('marketco-color-init', true);
-            $input.wpColorPicker({
-                change: function (event, ui) {
-                    $(event.target).val(ui.color.toString()).trigger('input');
-                },
-                clear: function (event) {
-                    $(event.target).trigger('input');
-                }
-            });
-        });
-    }
-
-    function initPreview(scope) {
-        initColorPickers(scope);
-        $(scope).find('[data-style-key]').each(function () {
-            updatePreview(this);
-        });
-    }
-
-    function getContext() {
-        var params = new URLSearchParams(window.location.search);
-        var context = { tab: params.get('tab') || 'axis' };
-        ['s', 'axis_id'].forEach(function (key) {
-            if (params.has(key)) {
-                context[key] = params.get(key);
-            }
-        });
-        return context;
-    }
-
-    function cleanUrl() {
-        if (!window.history || !window.history.replaceState) {
-            return;
-        }
-        var params = new URLSearchParams(window.location.search);
-        if (!params.has('edit_axis') && !params.has('edit_location')) {
-            return;
-        }
-        params.delete('edit_axis');
-        params.delete('edit_location');
-        var query = params.toString();
-        window.history.replaceState({}, '', window.location.pathname + (query ? '?' + query : ''));
-    }
-
-    function replaceContent(html) {
-        var content = document.getElementById('marketco-admin-content');
-        if (!content) {
-            window.location.reload();
-            return;
-        }
-        content.innerHTML = html;
-        initPreview(content);
-        cleanUrl();
-    }
-
     $(document).on('change input', '[data-style-key]', function () {
         updatePreview(this);
     });
@@ -158,52 +93,20 @@
         $('.marketco-bulk-form input[type="checkbox"][name="location_ids[]"]').prop('checked', this.checked);
     });
 
-    $(document).on('submit', '.marketco-admin form', function (event) {
-        var $form = $(this);
-        if ('post' !== String($form.attr('method') || '').toLowerCase()) {
-            return;
-        }
-
-        if (typeof marketcoAdmin === 'undefined') {
-            return;
-        }
-
-        event.preventDefault();
-
-        var $submit = $form.find('input[type="submit"], button[type="submit"]').first();
-        if ($form.data('marketco-busy')) {
-            return;
-        }
-        $form.data('marketco-busy', true);
-        $submit.prop('disabled', true);
-
-        $.ajax({
-            url: marketcoAdmin.ajaxUrl,
-            method: 'POST',
-            dataType: 'json',
-            data: {
-                action: 'marketco_admin_action',
-                marketco_ajax_nonce: marketcoAdmin.nonce,
-                form: $form.serialize(),
-                context: getContext()
-            }
-        }).done(function (response) {
-            if (response && response.success && response.data && typeof response.data.html === 'string') {
-                replaceContent(response.data.html);
-            } else if (response && response.data && response.data.message) {
-                window.alert(response.data.message);
-            } else {
-                window.alert(marketcoAdmin.genericError);
-            }
-        }).fail(function () {
-            window.alert(marketcoAdmin.genericError);
-        }).always(function () {
-            $form.removeData('marketco-busy');
-            $submit.prop('disabled', false);
-        });
-    });
-
     $(function () {
-        initPreview(document);
+        if ($('.marketco-color-picker').length && $.fn.wpColorPicker) {
+            $('.marketco-color-picker').wpColorPicker({
+                change: function (event, ui) {
+                    $(event.target).val(ui.color.toString()).trigger('input');
+                },
+                clear: function (event) {
+                    $(event.target).trigger('input');
+                }
+            });
+        }
+
+        $('[data-style-key]').each(function () {
+            updatePreview(this);
+        });
     });
 })(window.jQuery);

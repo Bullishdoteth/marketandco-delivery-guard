@@ -107,7 +107,6 @@ final class Marketco_Delivery_Guard
         add_action('admin_enqueue_scripts', array($this->admin, 'enqueue_assets'));
         add_action('template_redirect', array($this->frontend, 'prevent_page_cache'));
         add_action('admin_notices', array($this->admin, 'https_notice'));
-        add_action('wp_ajax_marketco_admin_action', array($this->admin, 'ajax_process_actions'));
         add_action('woocommerce_init', array($this->state, 'maybe_restore_session'), 5);
         add_action('wp_ajax_marketco_check_location', array($this->geolocation, 'ajax_check_location'));
         add_action('wp_ajax_nopriv_marketco_check_location', array($this->geolocation, 'ajax_check_location'));

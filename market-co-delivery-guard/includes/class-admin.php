@@ -40,11 +40,6 @@ final class Marketco_DG_Admin
         wp_enqueue_style('wp-color-picker');
         wp_enqueue_style('marketco-admin', MARKETCO_DG_URL . 'assets/css/admin.css', array('wp-color-picker'), MARKETCO_DG_VERSION);
         wp_enqueue_script('marketco-admin', MARKETCO_DG_URL . 'assets/js/admin.js', array('jquery', 'wp-color-picker'), MARKETCO_DG_VERSION, true);
-        wp_localize_script('marketco-admin', 'marketcoAdmin', array(
-            'ajaxUrl' => admin_url('admin-ajax.php'),
-            'nonce' => wp_create_nonce('marketco_admin_ajax'),
-            'genericError' => __('Something went wrong. Please try again.', 'market-co-delivery-guard'),
-        ));
     }
 
     public function https_notice(): void
@@ -104,21 +99,13 @@ final class Marketco_DG_Admin
             wp_die(esc_html__('You are not allowed to manage delivery locations.', 'market-co-delivery-guard'));
         }
 
-        echo '<div class="wrap marketco-admin">';
-        echo '<h1>' . esc_html__('Market & Co - Delivery Locations', 'market-co-delivery-guard') . '</h1>';
-        echo '<div id="marketco-admin-content">';
-        $this->render_admin_content();
-        echo '</div>';
-        echo '</div>';
-    }
-
-    private function render_admin_content(): void
-    {
         $tab = sanitize_text_field(wp_unslash($_GET['tab'] ?? 'axis'));
         if (!in_array($tab, array('axis', 'locations', 'settings', 'banner'), true)) {
             $tab = 'axis';
         }
 
+        echo '<div class="wrap marketco-admin">';
+        echo '<h1>' . esc_html__('Market & Co - Delivery Locations', 'market-co-delivery-guard') . '</h1>';
         settings_errors('marketco');
         $this->render_tabs($tab);
 
@@ -131,47 +118,8 @@ final class Marketco_DG_Admin
         } else {
             $this->render_settings_tab();
         }
-    }
 
-    public function ajax_process_actions(): void
-    {
-        check_ajax_referer('marketco_admin_ajax', 'marketco_ajax_nonce');
-
-        if (!current_user_can('manage_woocommerce')) {
-            wp_send_json_error(array('message' => __('You are not allowed to manage delivery locations.', 'market-co-delivery-guard')), 403);
-        }
-
-        $context = array();
-        if (isset($_POST['context']) && is_array($_POST['context'])) {
-            foreach (wp_unslash($_POST['context']) as $context_key => $context_value) {
-                if (is_scalar($context_value)) {
-                    $context[sanitize_key($context_key)] = sanitize_text_field((string) $context_value);
-                }
-            }
-        }
-
-        if (isset($_POST['form']) && is_string($_POST['form'])) {
-            $form_data = array();
-            parse_str(wp_unslash($_POST['form']), $form_data);
-            if (is_array($form_data)) {
-                $_POST = array_merge($_POST, $form_data);
-            }
-        }
-
-        $this->process_actions();
-
-        $_GET = array();
-        foreach (array('tab', 's', 'axis_id') as $key) {
-            if (isset($context[$key]) && '' !== $context[$key]) {
-                $_GET[$key] = $context[$key];
-            }
-        }
-
-        ob_start();
-        $this->render_admin_content();
-        $html = (string) ob_get_clean();
-
-        wp_send_json_success(array('html' => $html));
+        echo '</div>';
     }
 
     private function render_tabs(string $current): void

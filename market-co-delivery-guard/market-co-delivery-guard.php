@@ -3,7 +3,7 @@
  * Plugin Name: Market & Co - Delivery Guard
  * Plugin URI: https://marketandco.example
  * Description: Location-based delivery guard, gifting workflow, and delivery fees for Market & Co on WooCommerce.
- * Version: 1.0.7
+ * Version: 1.0.6
  * Author: Market & Co
  * Text Domain: market-co-delivery-guard
  * Domain Path: /languages
@@ -16,7 +16,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('MARKETCO_DG_VERSION', '1.0.7');
+define('MARKETCO_DG_VERSION', '1.0.6');
 define('MARKETCO_DG_FILE', __FILE__);
 define('MARKETCO_DG_DIR', plugin_dir_path(__FILE__));
 define('MARKETCO_DG_URL', plugin_dir_url(__FILE__));

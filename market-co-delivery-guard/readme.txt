@@ -5,7 +5,7 @@ Requires at least: 6.5
 Tested up to: 6.5
 Requires PHP: 8.1
 WC requires at least: 8.0
-Stable tag: 1.0.7
+Stable tag: 1.0.6
 License: GPLv2 or later
 
 Location-based delivery guard, delivery fees, and gift orders for Market & Co in Lagos.
